@@ -448,6 +448,13 @@ function paintStill(ctx, world, dawn) {
 
 }
 
+/** The same place in full daylight, as one still picture. Faded over the night scene it gives
+ *  dusk for the cost of an opacity change, instead of repainting sky and water at every step. */
+export function drawDay(ctx, world) {
+  paintStill(ctx, world, 1);
+  glow(ctx, world.w * 0.32, world.H - 4, world.h * 0.5, '255,246,226', 0.18);
+}
+
 export function drawReeds(ctx, world, t, sway = 1, dawn = 0) {
   const { h } = world;
   ctx.strokeStyle = mixRGB([0, 4, 5], [14, 28, 26], dawn);

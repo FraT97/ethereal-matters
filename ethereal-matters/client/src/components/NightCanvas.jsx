@@ -5,10 +5,12 @@ import { prefersReducedMotion } from '../lib/scroll.js';
 /**
  * A canvas that holds one night world and repaints it while it is on screen.
  * frame(world, t) returns the drawScene state for this moment; paint(ctx, world, t) can replace drawScene entirely.
+ * pace: 'live' repaints on every scroll frame; 'calm' is for scenes that don't depend on the scroll
+ * (they slow down while the page moves); 'once' paints a still picture and never animates.
  * Rebuilds the world when its size, setting or seed changes.
  */
 const NightCanvas = forwardRef(function NightCanvas(
-  { setting = 'lake', seed = 7, fixtures = 'peak', frame, paint, className = '', label, ...rest },
+  { setting = 'lake', seed = 7, fixtures = 'peak', frame, paint, pace = 'live', className = '', label, ...rest },
   ref
 ) {
   const canvas = useRef(null);
@@ -57,13 +59,15 @@ const NightCanvas = forwardRef(function NightCanvas(
     // repaint straight away when the page scrolls; otherwise the gentle idle motion
     // (ripples, sway, flicker) only needs ~30 frames a second
     let last = 0;
+    let scrolledAt = -1e9;
     const loop = (now) => {
-      if (dirty || now - last > 33) {
+      const gap = pace === 'calm' && now - scrolledAt < 160 ? 120 : 33;
+      if (dirty || now - last > gap) {
         draw();
         last = now;
         dirty = false;
       }
-      raf = visible && !still ? requestAnimationFrame(loop) : 0;
+      raf = visible && !still && pace !== 'once' ? requestAnimationFrame(loop) : 0;
     };
     // only animate while the scene is really on screen: a scene still under the dark seam at the
     // bottom (or leaving at the top) keeps its last frame and costs nothing
@@ -77,7 +81,9 @@ const NightCanvas = forwardRef(function NightCanvas(
     resize();
     // with motion reduced, still repaint when the page scrolls (progress-driven frames)
     const onScroll = () => {
+      if (pace === 'once') return;
       if (still) draw();
+      else if (pace === 'calm') scrolledAt = performance.now();
       else dirty = true;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -87,7 +93,7 @@ const NightCanvas = forwardRef(function NightCanvas(
       ro.disconnect();
       window.removeEventListener('scroll', onScroll);
     };
-  }, [setting, seed, fixtures]);
+  }, [setting, seed, fixtures, pace]);
 
   return <canvas ref={canvas} className={`night-canvas ${className}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} {...rest} />;
 });

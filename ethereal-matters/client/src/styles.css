@@ -36,8 +36,7 @@
 }
 /* Night scenes stay dark in both themes (home acts, showreel, header over the hero) */
 .reel, .act-dusk .stage, .act-empty .stage, .act-peak .stage, .act-dawn .stage, .act-yours, .act-nights, .act-what, .site-footer.is-home,
-.site-header.is-home:not(.is-scrolled):not(.menu-is-open),
-.site-header.is-home.menu-is-open {
+.site-header.is-home {
   --night: #020f11; --deep: #06221f; --line: #15393a; --cyan: #4fe3da;
   --moss: #7ee08a; --mist: #e4f4f1; --fog: #87a9a4;
   color: var(--mist);
@@ -976,3 +975,9 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
 }
 /* only after the story on the home page is the footer kept dark in light mode */
 .site-footer.is-home { background-color: var(--night); }
+
+/* Daylight over the hero: only its opacity changes with the scroll */
+.day-layer { position: absolute; inset: 0; opacity: 0; will-change: opacity; pointer-events: none; }
+
+/* Phones: the scene is a little shorter than the screen once the address bar hides; keep that strip dark */
+.act { background: #020f11; }

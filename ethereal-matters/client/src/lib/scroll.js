@@ -19,7 +19,7 @@ export function useMedia(query) {
  * 1 when its bottom reaches the bottom. Written to ref.current and to the CSS variable --p,
  * so canvases and CSS read it without React re-rendering on every scroll event.
  */
-export function useActProgress(sectionRef, onChange) {
+export function useActProgress(sectionRef, onChange, { cssVar = true } = {}) {
   const progress = useRef(0);
   const cb = useRef(onChange);
   cb.current = onChange;
@@ -42,7 +42,8 @@ export function useActProgress(sectionRef, onChange) {
       const p = room > 0 ? Math.min(1, Math.max(0, -r.top / room)) : r.top < 0 ? 1 : 0;
       if (p !== progress.current) {
         progress.current = p;
-        el.style.setProperty('--p', p.toFixed(4));
+        // an inherited variable restyles the whole scene, so scenes that don't read it opt out
+        if (cssVar) el.style.setProperty('--p', p.toFixed(4));
         cb.current?.(p);
       }
     };

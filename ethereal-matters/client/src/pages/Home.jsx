@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import NightCanvas from '../components/NightCanvas.jsx';
 import Scene from '../components/Scene.jsx';
 import { openShowreel } from '../components/Showreel.jsx';
-import { drawReeds, ignite, span, LIGHT_COLORS } from '../lib/night.js';
+import { drawDay, drawReeds, ignite, span, LIGHT_COLORS } from '../lib/night.js';
 import { prefersReducedMotion, useActProgress, useMedia, useSeams } from '../lib/scroll.js';
 import { getProjects } from '../lib/api.js';
 import useLightOn from '../lib/useLightOn.js';
@@ -48,6 +48,7 @@ function Dusk({ reduced }) {
     // layers only move up and down with the scroll; no sideways drift, so the centring holds
     const P = planes.current;
     if (P.back) P.back.style.transform = `translate3d(0, ${p * 6}vh, 0) scale(${1.04 + p * 0.04})`;
+    if (P.day) P.day.style.opacity = dayAt(p).toFixed(3);
     if (P.mist) P.mist.style.transform = `translate3d(0, ${p * -8}vh, 0)`;
     if (P.title) {
       P.title.style.transform = `translate3d(0, ${p * -12}vh, 0)`;
@@ -55,12 +56,17 @@ function Dusk({ reduced }) {
       // the ink stays dark on the daylight sky, then flips to pale quickly, just as the bulbs come on
       const d = dayAt(p) / DAY;
       const k = Math.min(1, Math.max(0, (d - 0.38) / 0.2));
-      P.title.style.setProperty('--day', (k * k * (3 - 2 * k)).toFixed(3));
-      P.title.classList.toggle('is-dark', d < 0.48);
+      // in ten steps, and only when the step changes: each one restyles every letter
+      const ink = (Math.round(k * k * (3 - 2 * k) * 10) / 10).toFixed(1);
+      if (P.title.dataset.ink !== ink) {
+        P.title.dataset.ink = ink;
+        P.title.style.setProperty('--day', ink);
+        P.title.classList.toggle('is-dark', Number(ink) === 0);
+      }
     }
     if (P.front) P.front.style.transform = `translate3d(0, ${p * -24}vh, 0) scale(${1 + p * 0.18})`;
   };
-  const progress = useActProgress(ref, reduced ? undefined : apply);
+  const progress = useActProgress(ref, reduced ? undefined : apply, { cssVar: false });
   // paint the opening state at once, before any scroll
   useLayoutEffect(() => {
     if (reduced) planes.current.title?.classList.add('is-dark');
@@ -73,7 +79,11 @@ function Dusk({ reduced }) {
     <section className="act act-dusk" ref={ref} aria-labelledby="dusk-title">
       <div className="stage">
         <div className="plane" ref={(el) => (planes.current.back = el)}>
-          <NightCanvas fixtures="none" seed={11} frame={() => ({ shore: false, dawn: reduced ? 0 : dayAt(progress.current) })} label="A lake in late daylight; as you scroll, evening falls over the trees on the far shore" />
+          <NightCanvas pace="calm" fixtures="none" seed={11} frame={() => ({ shore: false })} label="A lake in late daylight; as you scroll, evening falls over the trees on the far shore" />
+          {/* the same view in daylight, laid on top and faded out as you scroll */}
+          <div className="day-layer" ref={(el) => (planes.current.day = el)}>
+            <NightCanvas pace="once" fixtures="none" seed={11} paint={drawDay} />
+          </div>
         </div>
         <div className="plane mist" ref={(el) => (planes.current.mist = el)} aria-hidden="true" />
         <div className="dusk-copy" ref={(el) => (planes.current.title = el)}>
@@ -97,7 +107,7 @@ function Dusk({ reduced }) {
           </div>
         </div>
         <div className="plane front" ref={(el) => (planes.current.front = el)}>
-          <NightCanvas fixtures="none" seed={11} paint={(ctx, world, t) => drawReeds(ctx, world, t, 1, reduced ? 0 : dayAt(progress.current))} />
+          <NightCanvas pace="calm" fixtures="none" seed={11} paint={(ctx, world, t) => drawReeds(ctx, world, t, 1, reduced ? 0 : dayAt(progress.current))} />
         </div>
       </div>
     </section>
