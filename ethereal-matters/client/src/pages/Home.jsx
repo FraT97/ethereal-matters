@@ -44,14 +44,13 @@ const dayAt = (p) => {
 function Dusk({ reduced }) {
   const ref = useRef(null);
   const planes = useRef({});
-  const pointer = useRef({ x: 0, y: 0 });
   const apply = (p) => {
-    const { x, y } = pointer.current;
+    // layers only move up and down with the scroll; no sideways drift, so the centring holds
     const P = planes.current;
-    if (P.back) P.back.style.transform = `translate3d(${x * -6}px, ${p * 6 + y * -4}vh, 0) scale(${1.04 + p * 0.04})`;
-    if (P.mist) P.mist.style.transform = `translate3d(${x * -12}px, ${p * -8}vh, 0)`;
+    if (P.back) P.back.style.transform = `translate3d(0, ${p * 6}vh, 0) scale(${1.04 + p * 0.04})`;
+    if (P.mist) P.mist.style.transform = `translate3d(0, ${p * -8}vh, 0)`;
     if (P.title) {
-      P.title.style.transform = `translate3d(${x * -18}px, ${p * -12}vh, 0)`;
+      P.title.style.transform = `translate3d(0, ${p * -12}vh, 0)`;
       P.title.style.opacity = String(Math.max(0, 1 - Math.max(0, p - 0.62) / 0.36));
       // the ink stays dark on the daylight sky, then flips to pale quickly, just as the bulbs come on
       const d = dayAt(p) / DAY;
@@ -59,7 +58,7 @@ function Dusk({ reduced }) {
       P.title.style.setProperty('--day', (k * k * (3 - 2 * k)).toFixed(3));
       P.title.classList.toggle('is-dark', d < 0.48);
     }
-    if (P.front) P.front.style.transform = `translate3d(${x * -30}px, ${p * -24}vh, 0) scale(${1 + p * 0.18})`;
+    if (P.front) P.front.style.transform = `translate3d(0, ${p * -24}vh, 0) scale(${1 + p * 0.18})`;
   };
   const progress = useActProgress(ref, reduced ? undefined : apply);
   // paint the opening state at once, before any scroll
@@ -69,16 +68,6 @@ function Dusk({ reduced }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduced]);
 
-  useEffect(() => {
-    if (reduced || !window.matchMedia('(pointer: fine)').matches) return;
-    const onMove = (e) => {
-      pointer.current = { x: e.clientX / window.innerWidth - 0.5, y: e.clientY / window.innerHeight - 0.5 };
-      apply(progress.current);
-    };
-    window.addEventListener('pointermove', onMove);
-    return () => window.removeEventListener('pointermove', onMove);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduced]);
 
   return (
     <section className="act act-dusk" ref={ref} aria-labelledby="dusk-title">
