@@ -4,7 +4,7 @@ import NightCanvas from '../components/NightCanvas.jsx';
 import Scene from '../components/Scene.jsx';
 import { openShowreel } from '../components/Showreel.jsx';
 import { drawReeds, ignite, span, LIGHT_COLORS } from '../lib/night.js';
-import { prefersReducedMotion, useActProgress, useMedia } from '../lib/scroll.js';
+import { prefersReducedMotion, useActProgress, useMedia, useSeams } from '../lib/scroll.js';
 import { getProjects } from '../lib/api.js';
 import useLightOn from '../lib/useLightOn.js';
 import { categoryLabel } from '../lib/labels.js';
@@ -14,8 +14,10 @@ import { categoryLabel } from '../lib/labels.js';
 
 export default function Home() {
   const reduced = useMemo(prefersReducedMotion, []);
+  const root = useRef(null);
+  useSeams(root);
   return (
-    <div className={`night ${reduced ? 'is-still' : ''}`}>
+    <div className={`night ${reduced ? 'is-still' : ''}`} ref={root}>
       <Dusk reduced={reduced} />
       <Empty reduced={reduced} />
       <LightsOn reduced={reduced} />

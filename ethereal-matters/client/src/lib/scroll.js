@@ -62,3 +62,51 @@ export function useActProgress(sectionRef, onChange) {
 
   return progress;
 }
+
+/**
+ * Scene changes pass through darkness, like a blackout between lighting cues.
+ * For every .act under root, writes --seam-in (darkness over its top edge while it is
+ * still coming up from below) and --seam-out (darkness over its bottom edge while it
+ * leaves). Both are fully dark right at the seam, so two scenes never meet at a hard line.
+ */
+export function useSeams(rootRef) {
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || prefersReducedMotion()) return;
+    const acts = [...root.querySelectorAll('.act')];
+    const smooth = (a, b, x) => {
+      const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return k * k * (3 - 2 * k);
+    };
+    let raf = 0;
+    const last = new Map();
+    const measure = () => {
+      raf = 0;
+      const vh = window.innerHeight;
+      for (const el of acts) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -vh || r.top > vh * 2) continue;
+        const enter = Math.min(1, Math.max(0, 1 - r.top / vh)); // 0 = top at screen bottom, 1 = top at screen top
+        const leave = Math.min(1, Math.max(0, 1 - r.bottom / vh)); // 0 = bottom at screen bottom, 1 = gone
+        const sIn = el === acts[0] ? 0 : 1 - smooth(0.78, 1, enter);
+        const sOut = el === acts[acts.length - 1] ? 0 : smooth(0, 0.22, leave);
+        const key = `${sIn.toFixed(3)}|${sOut.toFixed(3)}`;
+        if (last.get(el) === key) continue;
+        last.set(el, key);
+        el.style.setProperty('--seam-in', sIn.toFixed(3));
+        el.style.setProperty('--seam-out', sOut.toFixed(3));
+      }
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [rootRef]);
+}
