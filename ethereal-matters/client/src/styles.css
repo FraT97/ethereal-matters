@@ -644,7 +644,7 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
 .act { position: relative; }
 .act .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .night-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.act-dusk { height: 150vh; }
+.act-dusk { height: 230vh; }
 .act-empty { height: 200vh; }
 .act-peak { height: 360vh; }
 .act-what { height: 230vh; }
@@ -664,27 +664,41 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
   background: radial-gradient(60% 50% at 40% 60%, rgba(126, 224, 138, .07), transparent 70%),
               radial-gradient(50% 40% at 75% 45%, rgba(79, 227, 218, .08), transparent 70%);
 }
-.dusk-copy { position: absolute; inset: 0; z-index: 2; will-change: transform, opacity; }
+.dusk-copy {
+  position: absolute; inset: 0; z-index: 2; will-change: transform, opacity;
+  /* ink follows the light: dark on the daylight sky, pale once night falls */
+  --day: 0;
+  --dusk-ink: color-mix(in srgb, #06221f calc(var(--day) * 100%), #e9f6f2);
+  --dusk-soft: color-mix(in srgb, #12332f calc(var(--day) * 100%), #d3e9e4);
+}
+.dusk-copy .dusk-lede { color: var(--dusk-soft); }
+.dusk-copy .btn-ghost { color: var(--dusk-ink); border-color: color-mix(in srgb, var(--dusk-ink) 50%, transparent); }
+.dusk-copy .btn-solid { background: var(--dusk-ink); border-color: var(--dusk-ink); color: color-mix(in srgb, #e9f6f2 calc(var(--day) * 100%), #020f11); }
 .dusk-title {
   position: absolute; left: var(--gutter); bottom: 29%; margin: 0;
   font-family: var(--brand); font-weight: 400; text-transform: uppercase;
   font-size: clamp(3.4rem, 10.5vw, 11rem); line-height: .86; letter-spacing: 0; color: #e9f6f2;
 }
 .dusk-title .dusk-word { display: block; white-space: nowrap; }
-.bulb-letter {
-  display: inline-block;
+.bulb-letter { display: inline-block; color: var(--dusk-ink); }
+/* in daylight the dark letters can sit over the dark treeline: a pale halo keeps them clear */
+.dusk-copy:not(.is-dark) .bulb-letter {
+  text-shadow: 0 0 .08em rgba(214, 236, 222, calc(var(--day) * .9)), 0 0 .3em rgba(214, 236, 222, calc(var(--day) * .55));
+}
+/* the bulbs only run once it is dark */
+.dusk-copy.is-dark .bulb-letter {
   animation: bulb-wave 9s linear infinite;
   animation-delay: calc(var(--i) * 0.09s + var(--f) * 0.35s);
 }
-.bulb-letter:nth-child(odd) { animation-name: bulb-wave, bulb-buzz; animation-duration: 9s, 9s; }
+.dusk-copy.is-dark .bulb-letter:nth-child(odd) { animation-name: bulb-wave, bulb-buzz; animation-duration: 9s, 9s; }
 /* one pass every 9s: warm up, peak white with a soft halo, go dark, come back to rest */
 @keyframes bulb-wave {
-  0%, 100% { color: #e9f6f2; text-shadow: none; }
+  0%, 100% { color: var(--dusk-ink); text-shadow: none; }
   3% { color: #ffffff; text-shadow: 0 0 .06em #fff, 0 0 .22em rgba(124, 255, 233, .75), 0 0 .6em rgba(41, 230, 200, .35); }
   7% { color: #ffffff; text-shadow: 0 0 .05em #fff, 0 0 .18em rgba(124, 255, 233, .6), 0 0 .5em rgba(41, 230, 200, .28); }
   12% { color: #26403d; text-shadow: none; }
   22% { color: #26403d; text-shadow: none; }
-  30% { color: #e9f6f2; text-shadow: none; }
+  30% { color: var(--dusk-ink); text-shadow: none; }
 }
 /* a short stutter on some letters as they catch */
 @keyframes bulb-buzz {
@@ -792,17 +806,22 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
 
 /* Phone: its own composition, not a squeezed desktop */
 @media (max-width: 760px) {
-  .act-dusk { height: 125vh; }
   .act-empty { height: 170vh; }
   .act-peak { height: 260vh; }
   .act-what { height: 200vh; }
   .act-dawn { height: 210vh; }
-  .dusk-title { font-size: clamp(2.4rem, 17.5vw, 6rem); bottom: 27%; }
+  /* phone: the name sits exactly in the middle of the screen, both ways */
+  .dusk-title {
+    font-size: clamp(2.4rem, 17vw, 5.4rem);
+    left: 0; right: 0; bottom: auto; top: 50%; transform: translateY(-50%);
+    text-align: center;
+  }
+  .act-dusk { height: 190vh; }
   .dusk-lede { left: var(--gutter); right: var(--gutter); top: 13%; width: auto; font-size: 1.05rem; }
   .dusk-actions { left: var(--gutter); right: var(--gutter); top: auto; bottom: 8%; width: auto; }
   /* on phones the buttons sit low, among the reeds: keep the words in front so they stay readable */
   .dusk-copy { z-index: 4; }
-  .dusk-actions .btn-ghost { background: rgba(2, 15, 17, .55); }
+  .dusk-actions .btn-ghost { background: color-mix(in srgb, rgba(233, 246, 242, .6) calc(var(--day) * 100%), rgba(2, 15, 17, .55)); }
   .cap-tl { top: 13%; }
   .cap-r { top: 15%; }
   .cap-bl { bottom: 16%; }
@@ -846,3 +865,101 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
 .act .stage::before, .act-yours::before { top: 0; background: linear-gradient(var(--night) 12%, transparent); opacity: var(--seam-in, 0); }
 .act .stage::after, .act-yours::after { bottom: 0; background: linear-gradient(transparent, var(--night) 88%); opacity: var(--seam-out, 0); }
 .act-yours { --seam-z: 20; }
+
+/* Phone works row: intro on top, cards below, the second card cut by the screen edge */
+.act-nights.is-native .nights-intro { width: auto; padding: 0 var(--gutter) 1.4rem; }
+
+/* The sentence under "Nights we built": three short lines, each with its own small light */
+.nights-lines { list-style: none; margin: 1.4rem 0 0; padding: 0; display: grid; gap: .55rem; }
+.nights-lines li { display: flex; align-items: baseline; gap: .7rem; font-size: var(--step-1); color: var(--fog); }
+.nights-lines li::before {
+  content: ''; flex: none; width: .5em; height: .5em; border-radius: 50%; transform: translateY(-.05em);
+  background: var(--c); box-shadow: 0 0 .4em var(--c), 0 0 1.2em color-mix(in srgb, var(--c) 45%, transparent);
+}
+.nights-lines span { color: var(--mist); font-weight: 500; }
+
+/* Phone works: featured card + strips */
+.act-nights.is-native .nights-intro { width: auto; padding: 0 var(--gutter) 1.6rem; }
+.nights-stack-wrap { padding: 0 var(--gutter); }
+.nights-stack { display: flex; gap: 6px; height: min(62svh, 460px); touch-action: pan-y; }
+.stack-card {
+  position: relative; flex: 0 0 30px; overflow: hidden; border-radius: 14px; padding: 0; border: 0;
+  background: #031416; cursor: pointer; transition: flex-basis .55s cubic-bezier(.2, .7, .2, 1);
+}
+.stack-card.is-on { flex: 1 1 auto; box-shadow: 0 0 0 4px var(--night), 0 0 0 5px color-mix(in srgb, var(--cyan) 35%, transparent); }
+.stack-card .scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.stack-card:not(.is-on) .scene { filter: brightness(.75) saturate(1.1); }
+.stack-card.is-on::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(1, 8, 9, .85)); }
+.stack-tag {
+  position: absolute; top: .8rem; right: .8rem; z-index: 1; padding: .3rem .75rem; border-radius: 99px;
+  background: rgba(1, 8, 9, .6); color: var(--mist); font-size: .8rem;
+}
+.stack-info { position: absolute; left: 1rem; right: 1rem; bottom: 1rem; z-index: 1; }
+.stack-info small { display: block; text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; color: var(--moss); margin-bottom: .35rem; }
+.stack-info h3 { font-size: var(--step-2); line-height: 1.05; color: #f4fbf8; margin: 0 0 .8rem; }
+.stack-more { display: inline-block; padding: .45rem 1.1rem; border: 1.5px solid #f4fbf8; border-radius: 99px; color: #f4fbf8; font-size: .9rem; }
+.stack-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; font-size: var(--step--1); color: var(--fog); }
+@media (prefers-reduced-motion: reduce) { .stack-card { transition: none; } }
+
+/* Opening layout, every screen: the sentence centred under the navbar, the name in the exact
+   middle of the screen, the two buttons centred just under the name */
+.act-dusk .dusk-copy { z-index: 4; }
+.act-dusk .dusk-lede {
+  position: absolute; top: calc(72px + clamp(1.2rem, 4vh, 2.6rem)); left: var(--gutter); right: var(--gutter); width: auto;
+  max-width: 36ch; margin: 0 auto; text-align: center;
+  font-size: var(--step-1); line-height: 1.45; color: var(--dusk-soft);
+}
+.dusk-center { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
+.act-dusk .dusk-title { position: static; transform: none; margin: 0; text-align: center; font-size: clamp(2.4rem, 10vw, 10rem); }
+.act-dusk .dusk-actions {
+  position: absolute; top: 100%; left: var(--gutter); right: var(--gutter); bottom: auto; width: auto;
+  margin-top: clamp(1.6rem, 5vh, 3rem); display: flex; justify-content: center; flex-wrap: nowrap; gap: .7rem;
+}
+@media (max-width: 760px) {
+  .act-dusk .dusk-title { font-size: clamp(2.4rem, 17vw, 5.4rem); }
+  .act-dusk .dusk-lede { font-size: clamp(.95rem, 4.2vw, 1.08rem); }
+}
+
+.act-dusk .dusk-actions .btn-ghost { background: color-mix(in srgb, rgba(233, 246, 242, .6) calc(var(--day) * 100%), rgba(2, 15, 17, .55)); }
+/* Hero buttons: they answer the pointer */
+.act-dusk .dusk-actions .btn {
+  transition: background-color .25s ease, color .25s ease, border-color .25s ease, transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s ease;
+}
+.act-dusk .dusk-actions .btn:hover { transform: translateY(-2px); }
+.act-dusk .dusk-actions .btn:active { transform: translateY(0); }
+/* on hover the two buttons swap looks: the filled one takes the outline style, and the other way round */
+.act-dusk .dusk-copy .btn-solid:hover { background: color-mix(in srgb, rgba(233, 246, 242, .6) calc(var(--day) * 100%), rgba(2, 15, 17, .55)); border-color: color-mix(in srgb, var(--dusk-ink) 50%, transparent); color: var(--dusk-ink); }
+.act-dusk .dusk-copy .btn-ghost:hover { background: var(--dusk-ink); border-color: var(--dusk-ink); color: color-mix(in srgb, #e9f6f2 calc(var(--day) * 100%), #020f11); }
+.act-dusk .dusk-actions .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+@media (max-width: 370px) {
+  .act-dusk .dusk-actions { gap: .45rem; }
+  .act-dusk .dusk-actions .btn { padding: .65rem .9rem; font-size: .85rem; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .act-dusk .dusk-actions .btn:hover { transform: none; } }
+
+/* Works on larger screens: same featured night + strips, scaled up like the reference */
+@media (min-width: 761px) {
+  .act-nights.is-native .stage { padding: clamp(5rem, 10vh, 7rem) 0 clamp(3rem, 7vh, 5rem); }
+  .act-nights.is-native .nights-intro {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem;
+    max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter) 2.2rem;
+  }
+  .act-nights.is-native .nights-intro h2 { margin: 0; }
+  .act-nights.is-native .nights-lines { margin: 0; }
+  .nights-stack-wrap { max-width: var(--max); margin: 0 auto; }
+  .nights-stack { height: min(68vh, 640px); gap: clamp(8px, 1.2vw, 18px); }
+  .stack-card { flex-basis: clamp(44px, 7.5vw, 150px); border-radius: 18px; }
+  .stack-card.is-on { box-shadow: 0 0 0 8px var(--night), 0 0 0 9px color-mix(in srgb, var(--cyan) 35%, transparent); }
+  .stack-tag { top: 1.4rem; right: 1.4rem; padding: .45rem 1rem; font-size: .9rem; }
+  .stack-info { left: clamp(1.4rem, 3vw, 2.6rem); right: clamp(1.4rem, 3vw, 2.6rem); bottom: clamp(1.4rem, 3vw, 2.4rem); }
+  .stack-info small { font-size: .8rem; }
+  .stack-info h3 { font-size: var(--step-4); margin-bottom: 1.1rem; }
+  .stack-more { padding: .6rem 1.5rem; font-size: 1rem; transition: background-color .25s, color .25s; }
+  .stack-card.is-on:hover .stack-more { background: #f4fbf8; color: #020f11; }
+  .stack-card:not(.is-on) .scene { transition: filter .3s ease; }
+  .stack-card:not(.is-on):hover .scene { filter: brightness(1.05) saturate(1.2); }
+  .stack-foot { margin-top: 1.4rem; }
+}
+
+/* Footer: a soft coloured shade along its top edge, like the light under the navbar */
+.site-footer { position: relative; border-top-color: color-mix(in srgb, var(--cyan) 45%, var(--line)); background: linear-gradient(color-mix(in srgb, var(--cyan) 17%, transparent), color-mix(in srgb, var(--moss) 6%, transparent) 32%, transparent 62%); box-shadow: 0 -24px 60px -22px color-mix(in srgb, var(--cyan) 70%, transparent), 0 -2px 14px -4px color-mix(in srgb, var(--cyan) 60%, transparent); }
