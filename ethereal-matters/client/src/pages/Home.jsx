@@ -83,7 +83,7 @@ function Dusk({ reduced }) {
               {['Ethereal', 'Matters'].map((word, w) => (
                 <span className="dusk-word" key={word} aria-hidden="true">
                   {[...word].map((ch, i) => (
-                    <span className="bulb-letter" key={i} style={{ '--i': i + w * 8, '--f': FLICKER[(i + w * 8) % FLICKER.length] }}>
+                    <span className="bulb-letter" key={i} data-ch={ch} style={{ '--i': i + w * 8, '--f': FLICKER[(i + w * 8) % FLICKER.length] }}>
                       {ch}
                     </span>
                   ))}

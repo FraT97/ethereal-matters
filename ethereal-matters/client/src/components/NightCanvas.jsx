@@ -38,7 +38,7 @@ const NightCanvas = forwardRef(function NightCanvas(
       const w = c.clientWidth, h = c.clientHeight;
       if (!w || !h) return;
       // soft night scenes don't need retina density; this keeps each frame cheap
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.25) * (w > 1100 ? 0.8 : 1);
+      const dpr = Math.min(window.devicePixelRatio || 1, w > 1100 ? 1 : 1.25);
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -65,10 +65,12 @@ const NightCanvas = forwardRef(function NightCanvas(
       }
       raf = visible && !still ? requestAnimationFrame(loop) : 0;
     };
+    // only animate while the scene is really on screen: a scene still under the dark seam at the
+    // bottom (or leaving at the top) keeps its last frame and costs nothing
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (visible && !raf) raf = requestAnimationFrame(loop);
-    });
+      if (visible && !raf) { dirty = true; raf = requestAnimationFrame(loop); }
+    }, { rootMargin: '-14% 0px -14% 0px' });
     const ro = new ResizeObserver(resize);
     io.observe(c);
     ro.observe(c);

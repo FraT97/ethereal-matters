@@ -286,8 +286,70 @@ export function drawScene(ctx, world, s = {}) {
     }
   }
 
+  // The installation layer (cables, fixtures, the visitor's lights, the fan) is cached and
+  // only repainted when what is lit actually changes; scrolling through a held scene then
+  // costs one image copy instead of a hundred glows.
+  const q = (v) => Math.round(clamp01(v) * 16);
+  const key = [
+    q(s.rigging || 0), q(s.fan || 0), Math.round(dawn * 40), Math.round(total * 16),
+    lit.map(q).join(''),
+    user.map((u) => `${u.x | 0},${u.y | 0},${u.type},${q(u.a ?? 1)}`).join(';'),
+  ].join('|');
+  const anyLight = (s.rigging || 0) > 0 || (s.fan || 0) > 0 || user.length > 0 || lit.some((v) => v > 0.02) || (world.windows.length && total > 0);
+  if (anyLight) {
+    if (world.lightsKey !== key && world.prevKey === key) {
+      // the lights have held still for two frames: keep a copy of them
+      const scale = ctx.getTransform().a || 1;
+      const c = world.lights || document.createElement('canvas');
+      const cw = Math.round(w * scale), ch = Math.round(h * scale);
+      if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+      const lc = c.getContext('2d');
+      lc.setTransform(1, 0, 0, 1, 0, 0);
+      lc.clearRect(0, 0, cw, ch);
+      lc.setTransform(scale, 0, 0, scale, 0, 0);
+      lc.globalCompositeOperation = 'lighter';
+      paintLights(lc, world, s, lit.map((v) => q(v) / 16), user, 0, reflect, H, dawn, total);
+      world.lights = c;
+      world.lightsKey = key;
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (world.lightsKey === key) ctx.drawImage(world.lights, 0, 0, w, h);
+    else paintLights(ctx, world, s, lit, user, t, reflect, H, dawn, total); // changing: draw directly
+    ctx.restore();
+  }
+  world.prevKey = key;
+
+  // dawn sun, pale, on the horizon
+  if (dawn > 0.4) glow(ctx, w * 0.32, H - 4, h * 0.5, '255,246,226', 0.35 * (dawn - 0.4));
+
+  // near shore and the people who came
+  if (s.shore) {
+    const sy = world.shoreY;
+    ctx.fillStyle = mixRGB([0, 4, 5], [16, 30, 28], dawn);
+    ctx.beginPath();
+    ctx.moveTo(0, sy + 6);
+    ctx.quadraticCurveTo(w * 0.5, sy - 8, w, sy + 4);
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+    const c = s.crowd || 0;
+    if (c > 0) {
+      for (const p of world.crowd) {
+        const a = span(c, p.at * 0.7, p.at * 0.7 + 0.3);
+        if (a <= 0) continue;
+        const k = p.s;
+        ctx.fillStyle = `rgba(0,3,4,${a})`;
+        ctx.beginPath(); ctx.arc(p.x, sy - 15 * k, 4.2 * k, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(p.x, sy + 2 * k, 8 * k, 11 * k, 0, Math.PI, 0); ctx.fill();
+        ctx.fillRect(p.x - 8 * k, sy + 2 * k, 16 * k, h);
+      }
+    }
+  }
+  if (s.reeds) drawReeds(ctx, world, t, s.sway ?? 1, dawn);
+}
+
+
+function paintLights(ctx, world, s, lit, user, t, reflect, H, dawn, total) {
   const soft = ctx;
-  ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   // city windows come on with the lights
   if (world.windows.length && total > 0) {
@@ -341,35 +403,7 @@ export function drawScene(ctx, world, s = {}) {
     }
     glow(soft, fan.x, fan.y, 40, WHITE, 0.8 * a);
   }
-  ctx.restore();
-
-  // dawn sun, pale, on the horizon
-  if (dawn > 0.4) glow(ctx, w * 0.32, H - 4, h * 0.5, '255,246,226', 0.35 * (dawn - 0.4));
-
-  // near shore and the people who came
-  if (s.shore) {
-    const sy = world.shoreY;
-    ctx.fillStyle = mixRGB([0, 4, 5], [16, 30, 28], dawn);
-    ctx.beginPath();
-    ctx.moveTo(0, sy + 6);
-    ctx.quadraticCurveTo(w * 0.5, sy - 8, w, sy + 4);
-    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
-    const c = s.crowd || 0;
-    if (c > 0) {
-      for (const p of world.crowd) {
-        const a = span(c, p.at * 0.7, p.at * 0.7 + 0.3);
-        if (a <= 0) continue;
-        const k = p.s;
-        ctx.fillStyle = `rgba(0,3,4,${a})`;
-        ctx.beginPath(); ctx.arc(p.x, sy - 15 * k, 4.2 * k, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(p.x, sy + 2 * k, 8 * k, 11 * k, 0, Math.PI, 0); ctx.fill();
-        ctx.fillRect(p.x - 8 * k, sy + 2 * k, 16 * k, h);
-      }
-    }
-  }
-  if (s.reeds) drawReeds(ctx, world, t, s.sway ?? 1, dawn);
 }
-
 
 function paintStill(ctx, world, dawn) {
   const { w, h, H, setting, sky, step } = world;

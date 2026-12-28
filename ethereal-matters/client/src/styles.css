@@ -688,25 +688,26 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
 }
 /* the bulbs only run once it is dark */
 .dusk-copy.is-dark .bulb-letter {
-  animation: bulb-wave 9s linear infinite;
+  position: relative; will-change: opacity;
+  animation: bulb-dim 9s linear infinite;
   animation-delay: calc(var(--i) * 0.09s + var(--f) * 0.35s);
 }
-.dusk-copy.is-dark .bulb-letter:nth-child(odd) { animation-name: bulb-wave, bulb-buzz; animation-duration: 9s, 9s; }
-/* one pass every 9s: warm up, peak white with a soft halo, go dark, come back to rest */
-@keyframes bulb-wave {
-  0%, 100% { color: var(--dusk-ink); text-shadow: none; }
-  3% { color: #ffffff; text-shadow: 0 0 .06em #fff, 0 0 .22em rgba(124, 255, 233, .75), 0 0 .6em rgba(41, 230, 200, .35); }
-  7% { color: #ffffff; text-shadow: 0 0 .05em #fff, 0 0 .18em rgba(124, 255, 233, .6), 0 0 .5em rgba(41, 230, 200, .28); }
-  12% { color: #26403d; text-shadow: none; }
-  22% { color: #26403d; text-shadow: none; }
-  30% { color: var(--dusk-ink); text-shadow: none; }
+/* the lit copy of each letter sits on top and only fades in and out: cheap to animate */
+.dusk-copy.is-dark .bulb-letter::after {
+  content: attr(data-ch); position: absolute; inset: 0; pointer-events: none;
+  color: #ffffff; text-shadow: 0 0 .06em #fff, 0 0 .22em rgba(124, 255, 233, .75), 0 0 .6em rgba(41, 230, 200, .35);
+  opacity: 0; will-change: opacity;
+  animation: bulb-shine 9s linear infinite;
+  animation-delay: inherit;
 }
-/* a short stutter on some letters as they catch */
-@keyframes bulb-buzz {
-  0%, 100% { opacity: 1; }
-  1.2% { opacity: .35; } 1.6% { opacity: 1; } 2.1% { opacity: .5; } 2.5% { opacity: 1; }
+.dusk-copy.is-dark .bulb-letter:nth-child(odd)::after { animation-name: bulb-shine-buzz; }
+/* one pass every 9s: the letter flares white, goes dark for a moment, then comes back to rest */
+@keyframes bulb-shine { 0%, 100% { opacity: 0; } 3% { opacity: 1; } 7% { opacity: .85; } 11% { opacity: 0; } }
+@keyframes bulb-shine-buzz {
+  0%, 100% { opacity: 0; } 1.2% { opacity: .35; } 1.6% { opacity: 1; } 2.1% { opacity: .5; } 2.5% { opacity: 1; } 7% { opacity: .85; } 11% { opacity: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .bulb-letter { animation: none; } }
+@keyframes bulb-dim { 0%, 9%, 30%, 100% { opacity: 1; } 12%, 22% { opacity: .22; } }
+@media (prefers-reduced-motion: reduce) { .bulb-letter, .bulb-letter::after { animation: none !important; } }
 .dusk-lede { position: absolute; right: var(--gutter); top: 25%; width: min(30ch, 34vw); margin: 0; font-size: var(--step-1); line-height: 1.45; color: #d3e9e4; }
 .dusk-actions { position: absolute; right: var(--gutter); top: calc(25% + 9.5rem); width: min(30ch, 34vw); display: flex; flex-wrap: wrap; gap: .6rem; }
 
