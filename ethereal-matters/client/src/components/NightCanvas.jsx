@@ -31,16 +31,19 @@ const NightCanvas = forwardRef(function NightCanvas(
     const still = prefersReducedMotion();
     let visible = false;
     let raf = 0;
+    let dirty = true;
     const t0 = performance.now();
 
     const resize = () => {
       const w = c.clientWidth, h = c.clientHeight;
       if (!w || !h) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, w < 700 ? 1.6 : 1.4);
+      // soft night scenes don't need retina density; this keeps each frame cheap
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25) * (w > 1100 ? 0.8 : 1);
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       world.current = buildWorld({ w, h, seed, setting, fixtures, portrait: h > w * 1.1 });
+      dirty = true;
       draw();
     };
     const draw = () => {
@@ -51,8 +54,15 @@ const NightCanvas = forwardRef(function NightCanvas(
       else drawScene(ctx, world.current, { t, ...(frameRef.current ? frameRef.current(world.current, t) : {}) });
     };
     drawNow.current = draw;
-    const loop = () => {
-      draw();
+    // repaint straight away when the page scrolls; otherwise the gentle idle motion
+    // (ripples, sway, flicker) only needs ~30 frames a second
+    let last = 0;
+    const loop = (now) => {
+      if (dirty || now - last > 33) {
+        draw();
+        last = now;
+        dirty = false;
+      }
       raf = visible && !still ? requestAnimationFrame(loop) : 0;
     };
     const io = new IntersectionObserver(([e]) => {
@@ -64,7 +74,10 @@ const NightCanvas = forwardRef(function NightCanvas(
     ro.observe(c);
     resize();
     // with motion reduced, still repaint when the page scrolls (progress-driven frames)
-    const onScroll = () => still && draw();
+    const onScroll = () => {
+      if (still) draw();
+      else dirty = true;
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       cancelAnimationFrame(raf);

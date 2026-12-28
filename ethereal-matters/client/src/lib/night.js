@@ -102,7 +102,8 @@ export function buildWorld({ w, h, seed = 7, setting = 'lake', portrait = false,
     crowd.push({ x, s: (0.8 + r() * 0.5) * Math.max(unit, 0.6) * 1.6, at: r() });
   }
 
-  const world = { w, h, H, unit, setting, portrait, stars, sky, step, skyAt, windows, reeds, crowd, shoreY, fx: [], cables: [], fan: null };
+  const openStars = stars.filter((st) => st.y < H - skyAt(st.x) - 3);
+  const world = { w, h, H, unit, setting, portrait, stars: openStars, sky, step, skyAt, windows, reeds, crowd, shoreY, fx: [], cables: [], fan: null };
   if (fixtures === 'peak') addPeakFixtures(world, r);
   return world;
 }
@@ -152,23 +153,42 @@ export function ignite(p, at) {
   return k < 0.3 ? 0.85 : k < 0.5 ? 0.15 : k;
 }
 
+// A soft light is drawn from one small pre-rendered sprite per colour, scaled into place.
+// Building a fresh radial gradient for every light on every frame was the main cost.
+const sprites = new Map();
+function sprite(col) {
+  let c = sprites.get(col);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, `rgba(${col},1)`);
+    gr.addColorStop(0.18, `rgba(${col},0.42)`);
+    gr.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    sprites.set(col, c);
+  }
+  return c;
+}
 function glow(ctx, x, y, rad, col, a) {
   if (a <= 0.003 || rad <= 0) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-  g.addColorStop(0, `rgba(${col},${a})`);
-  g.addColorStop(0.18, `rgba(${col},${a * 0.42})`);
-  g.addColorStop(1, `rgba(${col},0)`);
-  ctx.fillStyle = g;
-  ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  const prev = ctx.globalAlpha;
+  ctx.globalAlpha = prev * Math.min(1, a);
+  ctx.drawImage(sprite(col), x - rad, y - rad, rad * 2, rad * 2);
+  ctx.globalAlpha = prev;
 }
 
-function drawFixture(ctx, f, a, t, reflect, H) {
+// `soft` is a quarter-resolution layer: big blurry light lives there (it looks the same
+// and costs a fraction to paint); crisp cores, rims and lines stay on the main canvas.
+function drawFixture(ctx, f, a, t, reflect, H, soft = ctx) {
   if (a <= 0) return;
   const wob = Math.sin(t * 1.3 + f.x * 0.05) * 2;
   if (f.type === 'bulb' || f.type === 'orb') {
-    glow(ctx, f.x, f.y, f.R * (f.type === 'orb' ? 3 : 1.9), f.col, (f.type === 'orb' ? 0.55 : 0.32) * a);
+    glow(soft, f.x, f.y, f.R * (f.type === 'orb' ? 3 : 1.9), f.col, (f.type === 'orb' ? 0.55 : 0.32) * a);
     glow(ctx, f.x, f.y, f.R * 0.45, WHITE, 0.95 * a);
-    if (reflect) glow(ctx, f.x + wob, H + (H - f.y) * 0.7, f.R * 2.2, f.col, 0.3 * a * reflect);
+    if (reflect) glow(soft, f.x + wob, H + (H - f.y) * 0.7, f.R * 2.2, f.col, 0.3 * a * reflect);
   } else if (f.type === 'ring') {
     const cy = f.y - f.R;
     ctx.lineWidth = Math.max(5, f.R * 0.22);
@@ -177,7 +197,7 @@ function drawFixture(ctx, f, a, t, reflect, H) {
     ctx.lineWidth = Math.max(1.4, f.R * 0.05);
     ctx.strokeStyle = `rgba(${WHITE},${0.9 * a})`;
     ctx.beginPath(); ctx.ellipse(f.x, cy, f.R, f.R, 0, 0, Math.PI * 2); ctx.stroke();
-    glow(ctx, f.x, cy, f.R * 1.8, f.col, 0.18 * a);
+    glow(soft, f.x, cy, f.R * 1.8, f.col, 0.18 * a);
     if (reflect) {
       ctx.lineWidth = Math.max(3, f.R * 0.12);
       ctx.strokeStyle = `rgba(${f.col},${0.35 * a * reflect})`;
@@ -193,20 +213,20 @@ function drawFixture(ctx, f, a, t, reflect, H) {
   } else if (f.type === 'beam') {
     const spread = f.R * 0.2;
     for (const [wid, alpha] of [[1, 0.14], [0.45, 0.2], [0.14, 0.32]]) {
-      const g = ctx.createLinearGradient(f.x, f.y, f.x, f.y - f.R);
+      const g = soft.createLinearGradient(f.x, f.y, f.x, f.y - f.R);
       g.addColorStop(0, `rgba(${f.col},${alpha * a})`);
       g.addColorStop(0.55, `rgba(${f.col},${alpha * 0.35 * a})`);
       g.addColorStop(1, `rgba(${f.col},0)`);
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.moveTo(f.x - 3, f.y); ctx.lineTo(f.x - spread * wid, f.y - f.R); ctx.lineTo(f.x + spread * wid, f.y - f.R); ctx.lineTo(f.x + 3, f.y); ctx.fill();
+      soft.fillStyle = g;
+      soft.beginPath(); soft.moveTo(f.x - 3, f.y); soft.lineTo(f.x - spread * wid, f.y - f.R); soft.lineTo(f.x + spread * wid, f.y - f.R); soft.lineTo(f.x + 3, f.y); soft.fill();
     }
     glow(ctx, f.x, f.y, 22, f.col, 0.5 * a);
     if (reflect) {
-      const gr = ctx.createLinearGradient(f.x, f.y, f.x, f.y + f.R * 0.45);
+      const gr = soft.createLinearGradient(f.x, f.y, f.x, f.y + f.R * 0.45);
       gr.addColorStop(0, `rgba(${f.col},${0.22 * a * reflect})`);
       gr.addColorStop(1, `rgba(${f.col},0)`);
-      ctx.fillStyle = gr;
-      ctx.fillRect(f.x - spread * 0.4 + wob, f.y, spread * 0.8, f.R * 0.45);
+      soft.fillStyle = gr;
+      soft.fillRect(f.x - spread * 0.4 + wob, f.y, spread * 0.8, f.R * 0.45);
     }
   }
 }
@@ -226,13 +246,20 @@ export function drawScene(ctx, world, s = {}) {
   const user = s.user || [];
   const total = (lit.reduce((a, b) => a + b, 0) + user.reduce((a, u) => a + (u.a ?? 1) * 4, 0)) / Math.max(12, world.fx.length || 12);
 
-  // sky
-  const sk = ctx.createLinearGradient(0, 0, 0, H);
-  sk.addColorStop(0, mixRGB([2, 8, 11], [36, 78, 86], dawn));
-  sk.addColorStop(0.7, mixRGB([4, 20, 24], [120, 178, 172], dawn));
-  sk.addColorStop(1, mixRGB([7, 34, 36], [214, 236, 222], dawn));
-  ctx.fillStyle = sk;
-  ctx.fillRect(0, 0, w, H + 1);
+  // still layer, cached per world and redrawn only when the dawn changes noticeably
+  const dq = Math.round(dawn * 40) / 40;
+  if (!world.base || world.baseDawn !== dq) {
+    const scale = ctx.getTransform().a || 1;
+    const c = world.base || document.createElement('canvas');
+    c.width = Math.round(w * scale);
+    c.height = Math.round(h * scale);
+    const bctx = c.getContext('2d');
+    bctx.setTransform(scale, 0, 0, scale, 0, 0);
+    paintStill(bctx, world, dq);
+    world.base = c;
+    world.baseDawn = dq;
+  }
+  ctx.drawImage(world.base, 0, 0, w, h);
   // haze from the installation
   if (total > 0.01) {
     const hz = ctx.createLinearGradient(0, H - h * 0.35, 0, H);
@@ -249,27 +276,7 @@ export function drawScene(ctx, world, s = {}) {
       ctx.fillRect(st.x, st.y, st.s, st.s);
     }
   }
-  // moon, low and thin
-  if (dawn < 0.95) glow(ctx, w * 0.82, H * 0.22, 60 * world.unit + 30, WHITE, 0.08 * (1 - dawn));
-
-  // ground / water
-  const gr = ctx.createLinearGradient(0, H, 0, h);
   if (reflect >= 0.2) {
-    gr.addColorStop(0, mixRGB([6, 30, 32], [150, 196, 188], dawn));
-    gr.addColorStop(1, mixRGB([1, 8, 9], [40, 74, 72], dawn));
-  } else {
-    gr.addColorStop(0, mixRGB([3, 14, 13], [70, 96, 76], dawn));
-    gr.addColorStop(1, mixRGB([1, 5, 5], [28, 44, 34], dawn));
-  }
-  ctx.fillStyle = gr;
-  ctx.fillRect(0, H, w, h - H);
-  if (reflect >= 0.2) {
-    // mirrored treeline, broken by ripples
-    ctx.fillStyle = mixRGB([1, 9, 10], [70, 110, 104], dawn);
-    for (let i = 0; i < sky.length; i++) {
-      const hh = sky[i] * 0.55;
-      if (hh > 1) ctx.fillRect(i * step + Math.sin(t * 1.1 + i * 0.07) * 1.2, H, step + 0.5, hh);
-    }
     // ripples
     ctx.fillStyle = `rgba(${WHITE},${0.035 + Math.min(0.08, total * 0.08)})`;
     for (let i = 0; i < 70; i++) {
@@ -279,15 +286,7 @@ export function drawScene(ctx, world, s = {}) {
     }
   }
 
-  // skyline / treeline silhouette
-  ctx.fillStyle = mixRGB([1, 7, 8], [34, 66, 64], dawn);
-  ctx.beginPath();
-  ctx.moveTo(0, H + 1);
-  for (let i = 0; i < sky.length; i++) ctx.lineTo(i * step, H - sky[i]);
-  ctx.lineTo(w, H + 1);
-  ctx.closePath();
-  ctx.fill();
-
+  const soft = ctx;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   // city windows come on with the lights
@@ -315,7 +314,7 @@ export function drawScene(ctx, world, s = {}) {
     }
   }
   // the installation
-  world.fx.forEach((f, i) => drawFixture(ctx, f, lit[i], t, reflect, H));
+  world.fx.forEach((f, i) => drawFixture(ctx, f, lit[i], t, reflect, H, soft));
   // lights the visitor placed
   for (const u of user) {
     if (u.type === 'orb') {
@@ -323,7 +322,7 @@ export function drawScene(ctx, world, s = {}) {
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(u.x, 0); ctx.lineTo(u.x, u.y - u.R * 0.6); ctx.stroke();
     }
-    drawFixture(ctx, u, u.a ?? 1, t, reflect, H);
+    drawFixture(ctx, u, u.a ?? 1, t, reflect, H, soft);
   }
   // the fan of beams, like the rays in the logo
   const fan = world.fan;
@@ -340,7 +339,7 @@ export function drawScene(ctx, world, s = {}) {
       ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(fan.x, fan.y); ctx.lineTo(ex, ey); ctx.stroke();
     }
-    glow(ctx, fan.x, fan.y, 40, WHITE, 0.8 * a);
+    glow(soft, fan.x, fan.y, 40, WHITE, 0.8 * a);
   }
   ctx.restore();
 
@@ -369,6 +368,50 @@ export function drawScene(ctx, world, s = {}) {
     }
   }
   if (s.reeds) drawReeds(ctx, world, t, s.sway ?? 1, dawn);
+}
+
+
+function paintStill(ctx, world, dawn) {
+  const { w, h, H, setting, sky, step } = world;
+  const reflect = REFLECT[setting] ?? 0.4;
+  // sky
+  const sk = ctx.createLinearGradient(0, 0, 0, H);
+  sk.addColorStop(0, mixRGB([2, 8, 11], [36, 78, 86], dawn));
+  sk.addColorStop(0.7, mixRGB([4, 20, 24], [120, 178, 172], dawn));
+  sk.addColorStop(1, mixRGB([7, 34, 36], [214, 236, 222], dawn));
+  ctx.fillStyle = sk;
+  ctx.fillRect(0, 0, w, H + 1);
+  // moon, low and thin
+  if (dawn < 0.95) glow(ctx, w * 0.82, H * 0.22, 60 * world.unit + 30, WHITE, 0.08 * (1 - dawn));
+
+  // ground / water
+  const gr = ctx.createLinearGradient(0, H, 0, h);
+  if (reflect >= 0.2) {
+    gr.addColorStop(0, mixRGB([6, 30, 32], [150, 196, 188], dawn));
+    gr.addColorStop(1, mixRGB([1, 8, 9], [40, 74, 72], dawn));
+  } else {
+    gr.addColorStop(0, mixRGB([3, 14, 13], [70, 96, 76], dawn));
+    gr.addColorStop(1, mixRGB([1, 5, 5], [28, 44, 34], dawn));
+  }
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, H, w, h - H);
+  if (reflect >= 0.2) {
+    // mirrored treeline, broken by ripples
+    ctx.fillStyle = mixRGB([1, 9, 10], [70, 110, 104], dawn);
+    for (let i = 0; i < sky.length; i++) {
+      const hh = sky[i] * 0.55;
+      if (hh > 1) ctx.fillRect(i * step, H, step + 0.5, hh);
+    }
+  }
+  // skyline / treeline silhouette
+  ctx.fillStyle = mixRGB([1, 7, 8], [34, 66, 64], dawn);
+  ctx.beginPath();
+  ctx.moveTo(0, H + 1);
+  for (let i = 0; i < sky.length; i++) ctx.lineTo(i * step, H - sky[i]);
+  ctx.lineTo(w, H + 1);
+  ctx.closePath();
+  ctx.fill();
+
 }
 
 export function drawReeds(ctx, world, t, sway = 1, dawn = 0) {

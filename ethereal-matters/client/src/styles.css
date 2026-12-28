@@ -809,3 +809,9 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
 .night-card .night-card-media .scene { transition: transform .8s cubic-bezier(.2, .7, .2, 1), filter 1s ease; }
 .night-card:not(.is-lit) .night-card-media .scene { filter: brightness(.3) saturate(.4); }
 .night-card.is-lit .night-card-media { animation: lamp-on 1.4s ease both; }
+
+/* Blurring whatever moves behind a bar is expensive over live canvases: use solid tints there */
+.site-header.is-home { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.site-header.is-home.is-scrolled { background: rgba(2, 15, 17, .94); }
+.yours-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(2, 15, 17, .9); }
+.night-canvas { contain: strict; }
