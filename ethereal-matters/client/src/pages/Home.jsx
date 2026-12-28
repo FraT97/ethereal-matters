@@ -27,6 +27,10 @@ export default function Home() {
   );
 }
 
+/* Each letter of the name is a bulb: a wave of light runs through them, then they go dark
+   for a moment, like a rig being tested. A few letters lag and flicker, as filaments do. */
+const FLICKER = [0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0];
+
 /* 1. Dusk: four planes. Sky and water, mist, the name, reeds in front. */
 function Dusk({ reduced }) {
   const ref = useRef(null);
@@ -64,8 +68,16 @@ function Dusk({ reduced }) {
         </div>
         <div className="plane mist" ref={(el) => (planes.current.mist = el)} aria-hidden="true" />
         <div className="dusk-copy" ref={(el) => (planes.current.title = el)}>
-          <h1 id="dusk-title" className="dusk-title">
-            <span>Ethereal</span> <span>Matters</span>
+          <h1 id="dusk-title" className="dusk-title" aria-label="Ethereal Matters">
+            {['Ethereal', 'Matters'].map((word, w) => (
+              <span className="dusk-word" key={word} aria-hidden="true">
+                {[...word].map((ch, i) => (
+                  <span className="bulb-letter" key={i} style={{ '--i': i + w * 8, '--f': FLICKER[(i + w * 8) % FLICKER.length] }}>
+                    {ch}
+                  </span>
+                ))}
+              </span>
+            ))}
           </h1>
           <p className="dusk-lede">We build places out of light, by lakes, in woods and in parks, for one night at a time.</p>
           <div className="dusk-actions">
