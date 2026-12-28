@@ -7,10 +7,11 @@ import { prefersReducedMotion } from '../lib/scroll.js';
  * frame(world, t) returns the drawScene state for this moment; paint(ctx, world, t) can replace drawScene entirely.
  * pace: 'live' repaints on every scroll frame; 'calm' is for scenes that don't depend on the scroll
  * (they hold still while the page moves); 'once' paints a still picture and never animates.
+ * live() can wake a calm scene while the scroll does change it.
  * Rebuilds the world when its size, setting or seed changes.
  */
 const NightCanvas = forwardRef(function NightCanvas(
-  { setting = 'lake', seed = 7, fixtures = 'peak', frame, paint, pace = 'live', className = '', label, ...rest },
+  { setting = 'lake', seed = 7, fixtures = 'peak', frame, paint, pace = 'live', live, className = '', label, ...rest },
   ref
 ) {
   const canvas = useRef(null);
@@ -19,6 +20,8 @@ const NightCanvas = forwardRef(function NightCanvas(
   const paintRef = useRef(paint);
   frameRef.current = frame;
   paintRef.current = paint;
+  const liveRef = useRef(live);
+  liveRef.current = live;
   const drawNow = useRef(() => {});
 
   useImperativeHandle(ref, () => ({
@@ -60,6 +63,7 @@ const NightCanvas = forwardRef(function NightCanvas(
     // (ripples, sway, flicker) only needs ~30 frames a second
     let last = 0;
     let scrolledAt = -1e9;
+    let wasLive = false;
     const loop = (now) => {
       const gap = pace === 'calm' && now - scrolledAt < 160 ? Infinity : 33;
       if (dirty || now - last > gap) {
@@ -83,7 +87,12 @@ const NightCanvas = forwardRef(function NightCanvas(
     const onScroll = () => {
       if (pace === 'once') return;
       if (still) draw();
-      else if (pace === 'calm') scrolledAt = performance.now();
+      else if (pace === 'calm') {
+        const isLive = Boolean(liveRef.current?.());
+        if (isLive || wasLive) dirty = true; // one more frame after it goes quiet, to clear the lights
+        else scrolledAt = performance.now();
+        wasLive = isLive;
+      }
       else dirty = true;
     };
     window.addEventListener('scroll', onScroll, { passive: true });

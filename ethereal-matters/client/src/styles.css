@@ -965,3 +965,12 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
 
 /* Phones: the scene is a little shorter than the screen once the address bar hides; keep that strip dark */
 .act { background: #020f11; }
+
+/* Story: hero, words and lights share one pinned lake, so nothing slides away in between */
+.act-story { height: 570vh; }
+.act-story .lake { position: absolute; inset: 0; will-change: transform; }
+.act-story .plane.front { transform-origin: 50% 100%; }
+.act-story .veil { position: absolute; inset: 0; z-index: 1; background: #01090a; opacity: 0; will-change: opacity; pointer-events: none; }
+.act-story .empty-text { z-index: 5; opacity: 0; will-change: opacity; pointer-events: none; }
+.act-story .captions { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+@media (max-width: 760px) { .act-story { height: 430vh; } }

@@ -315,7 +315,12 @@ export function drawScene(ctx, world, s = {}) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     if (world.lightsKey === key) ctx.drawImage(world.lights, 0, 0, w, h);
-    else paintLights(ctx, world, s, lit, user, t, reflect, H, dawn, total); // changing: draw directly
+    else {
+      // changing: lights that have finished switching on come from a picture, the rest are drawn
+      const done = dawn === 0 && !user.length ? settledLights(ctx, world, lit, reflect) : null;
+      if (done) ctx.drawImage(world.settled, 0, 0, w, h);
+      paintLights(ctx, world, s, done ? lit.map((v, i) => (done.has(i) ? 0 : v)) : lit, user, t, reflect, H, dawn, total);
+    }
     ctx.restore();
   }
   world.prevKey = key;
@@ -347,6 +352,30 @@ export function drawScene(ctx, world, s = {}) {
   if (s.reeds) drawReeds(ctx, world, t, s.sway ?? 1, dawn);
 }
 
+
+/** Adds each light to one picture as it finishes switching on; starts over when one goes off again. */
+function settledLights(ctx, world, lit, reflect) {
+  const { w, h, H, fx } = world;
+  const scale = ctx.getTransform().a || 1;
+  const cw = Math.round(w * scale), ch = Math.round(h * scale);
+  const c = world.settled || (world.settled = document.createElement('canvas'));
+  let done = world.settledSet;
+  const lc = c.getContext('2d');
+  if (!done || c.width !== cw || c.height !== ch || [...done].some((i) => lit[i] < 1)) {
+    c.width = cw; // also clears it
+    c.height = ch;
+    done = world.settledSet = new Set();
+  }
+  lc.setTransform(scale, 0, 0, scale, 0, 0);
+  lc.globalCompositeOperation = 'lighter';
+  lit.forEach((v, i) => {
+    if (v >= 1 && !done.has(i)) {
+      drawFixture(lc, fx[i], 1, 0, reflect, H);
+      done.add(i);
+    }
+  });
+  return done.size ? done : null;
+}
 
 function paintLights(ctx, world, s, lit, user, t, reflect, H, dawn, total) {
   const soft = ctx;

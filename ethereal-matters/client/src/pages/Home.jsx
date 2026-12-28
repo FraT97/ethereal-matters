@@ -9,7 +9,8 @@ import { getProjects } from '../lib/api.js';
 import useLightOn from '../lib/useLightOn.js';
 import { categoryLabel } from '../lib/labels.js';
 
-// One night, in seven scenes: dusk, the empty place, lights on (the peak), the nights we built,
+// One night, in seven scenes: dusk, the empty place and lights on (the peak) share one lake that
+// stays on screen while the light changes (Story); then the nights we built,
 // what we do, a place you light yourself, and dawn, when everything is gone again.
 
 export default function Home() {
@@ -18,9 +19,15 @@ export default function Home() {
   useSeams(root);
   return (
     <div className={`night ${reduced ? 'is-still' : ''}`} ref={root}>
-      <Dusk reduced={reduced} />
-      <Empty reduced={reduced} />
-      <LightsOn reduced={reduced} />
+      {reduced ? (
+        <>
+          <DuskStill />
+          <Empty />
+          <LightsOn />
+        </>
+      ) : (
+        <Story />
+      )}
       <Nights reduced={reduced} />
       <WhatWeDo reduced={reduced} />
       <YourPlace />
@@ -29,127 +36,165 @@ export default function Home() {
   );
 }
 
-/* 1. Dusk: four planes. Sky and water, mist, the name, reeds in front.
-   The story starts in late daylight; scrolling brings the evening down, and the
-   dark name fades into a pale one. Dawn closes the page the same way. */
 const DAY = 0.85;
-const dayAt = (p) => {
-  const k = Math.min(1, Math.max(0, (p - 0.05) / 0.7));
-  return DAY * (1 - k * k * (3 - 2 * k));
-};
-function Dusk({ reduced }) {
-  const ref = useRef(null);
-  const planes = useRef({});
-  const apply = (p) => {
-    // layers only move up and down with the scroll; no sideways drift, so the centring holds
-    const P = planes.current;
-    if (P.back) P.back.style.transform = `translate3d(0, ${p * 6}vh, 0) scale(${1.04 + p * 0.04})`;
-    if (P.day) P.day.style.opacity = dayAt(p).toFixed(3);
-    if (P.mist) P.mist.style.transform = `translate3d(0, ${p * -8}vh, 0)`;
-    if (P.title) {
-      P.title.style.transform = `translate3d(0, ${p * -12}vh, 0)`;
-      P.title.style.opacity = String(Math.max(0, 1 - Math.max(0, p - 0.62) / 0.36));
-      // dark ink on the daylight sky, then a quick change to pale as evening falls
-      const d = dayAt(p) / DAY;
-      const k = Math.min(1, Math.max(0, (d - 0.42) / 0.16));
-      if (P.ink) P.ink.style.opacity = k.toFixed(3);
-      if (P.pale) P.pale.style.opacity = (1 - k).toFixed(3);
-      P.title.classList.toggle('is-dark', k < 0.5);
-    }
-    if (P.front) P.front.style.transform = `translate3d(0, ${p * -24}vh, 0) scale(${1 + p * 0.18})`;
-  };
-  const progress = useActProgress(ref, reduced ? undefined : apply, { cssVar: false });
-  // paint the opening state at once, before any scroll
-  useLayoutEffect(() => {
-    if (reduced) planes.current.title?.classList.add('is-dark');
-    else apply(progress.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduced]);
-
-
-  return (
-    <section className="act act-dusk" ref={ref} aria-labelledby="dusk-title">
-      <div className="stage">
-        <div className="plane" ref={(el) => (planes.current.back = el)}>
-          <NightCanvas pace="calm" fixtures="none" seed={11} frame={() => ({ shore: false })} label="A lake in late daylight; as you scroll, evening falls over the trees on the far shore" />
-          {/* the same view in daylight, laid on top and faded out as you scroll */}
-          <div className="day-layer" ref={(el) => (planes.current.day = el)}>
-            <NightCanvas pace="once" fixtures="none" seed={11} paint={drawDay} />
-          </div>
-        </div>
-        <div className="plane mist" ref={(el) => (planes.current.mist = el)} aria-hidden="true" />
-        <div className="dusk-copy" ref={(el) => (planes.current.title = el)}>
-          <p className="dusk-lede">We build places out of light, by lakes, in woods and in parks, for one night at a time.</p>
-          <div className="dusk-center">
-            <h1 id="dusk-title" className="dusk-title" aria-label="Ethereal Matters">
-              {/* two still copies, crossfaded: nothing is repainted while scrolling */}
-              <span className="title-night" ref={(el) => (planes.current.pale = el)} aria-hidden="true"><span>Ethereal</span><span>Matters</span></span>
-              <span className="title-day" ref={(el) => (planes.current.ink = el)} aria-hidden="true"><span>Ethereal</span><span>Matters</span></span>
-            </h1>
-            <div className="dusk-actions">
-              <button className="btn btn-solid" onClick={openShowreel}>Play the showreel</button>
-              <Link className="btn btn-ghost" to="/contact">Plan an event</Link>
-            </div>
-          </div>
-        </div>
-        <div className="plane front" ref={(el) => (planes.current.front = el)}>
-          <NightCanvas pace="calm" fixtures="none" seed={11} paint={(ctx, world, t) => drawReeds(ctx, world, t)} />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* 2. The empty place: the frame holds still, the words light up. */
-const EMPTY_TEXT = 'A place is not only walls. At night, light decides where a room begins and where it ends.';
-function Empty({ reduced }) {
-  const ref = useRef(null);
-  useActProgress(ref);
-  const words = EMPTY_TEXT.split(' ');
-  return (
-    <section className="act act-empty" ref={ref} style={reduced ? { '--p': 1 } : undefined}>
-      <div className="stage">
-        <NightCanvas fixtures="peak" seed={7} frame={() => ({ shore: true })} className="dim" />
-        <p className="empty-text" style={{ '--n': words.length }}>
-          {words.map((w, i) => (
-            <span key={i} className="lit-word" style={{ '--w': i }}>{w} </span>
-          ))}
-        </p>
-      </div>
-    </section>
-  );
-}
-
-/* 3. Lights on: the peak. Scroll is the switch. */
+const EMPTY_WORDS = 'A place is not only walls. At night, light decides where a room begins and where it ends.'.split(' ');
 const PEAK_CAPTIONS = [
-  { a: -0.1, b: 0.17, pos: 'tl', text: 'We come at night and walk the place in the dark.' },
+  { a: 0, b: 0.17, pos: 'tl', text: 'We come at night and walk the place in the dark.' },
   { a: 0.2, b: 0.38, pos: 'r', text: 'Then we switch it on.' },
   { a: 0.42, b: 0.6, pos: 'bl', text: 'One light at a time, until the water answers.' },
   { a: 0.63, b: 0.78, pos: 'r', text: 'And people walk in.' },
 ];
-function LightsOn({ reduced }) {
+const LAKE = 'One lake: evening falls over it, then its lights come on. Rings of light float on the water, strings of bulbs hang between the trees, people gather on the shore';
+const peakState = (p) => ({
+  level: (f) => ignite(p, f.at),
+  rigging: span(p, 0.02, 0.2),
+  crowd: span(p, 0.6, 0.86),
+  fan: span(p, 0.78, 0.9),
+  shore: true,
+});
+
+/* 1 to 3. One pinned lake. Its share of the scroll: daylight falls (0 to .26), the words light up
+   (.26 to .46), the installation comes on (.46 to 1). Until the lights start, scrolling only
+   changes opacity and transforms, so the lake itself is never repainted. */
+const NIGHTFALL = 0.26;
+const SWITCH_ON = 0.46;
+const part = (p, a, b) => Math.min(1, Math.max(0, (p - a) / (b - a)));
+function Story() {
   const ref = useRef(null);
-  const progress = useActProgress(ref);
-  const frame = () => {
-    const p = reduced ? 1 : progress.current;
-    return {
-      level: (f) => ignite(p, f.at),
-      rigging: span(p, 0.02, 0.2),
-      crowd: span(p, 0.6, 0.86),
-      fan: span(p, 0.78, 0.9),
-      shore: true,
+  const el = useRef({});
+  const peak = useRef(0);
+  const keep = (name) => (node) => { el.current[name] = node; };
+  const apply = (p) => {
+    const E = el.current;
+    const dusk = part(p, 0, NIGHTFALL);
+    const words = part(p, NIGHTFALL, SWITCH_ON);
+    const lights = part(p, SWITCH_ON, 1);
+    peak.current = lights;
+    const show = (node, o) => {
+      node.style.opacity = o.toFixed(3);
+      node.style.visibility = o > 0.004 ? 'visible' : 'hidden';
     };
+    // day over night, as one slow move closer to the water's level
+    const day = 1 - span(dusk, 0.05, 0.8);
+    show(E.day, day * DAY);
+    E.back.style.transform = `scale(${(1.08 - 0.08 * span(p, 0, SWITCH_ON)).toFixed(4)})`;
+    // the reeds sink out of the frame, roots and all
+    E.reeds.style.transform = `translate3d(0, ${(dusk * dusk * 55).toFixed(2)}vh, 0) scale(${(1 + dusk * 0.12).toFixed(4)})`;
+    // the name: dark ink on the daylight, pale once it is dark
+    const ink = part(day, 0.42, 0.58);
+    E.copy.style.transform = `translate3d(0, ${(dusk * -12).toFixed(2)}vh, 0)`;
+    show(E.copy, 1 - part(dusk, 0.62, 0.86));
+    E.ink.style.opacity = ink.toFixed(3);
+    E.pale.style.opacity = (1 - ink).toFixed(3);
+    E.copy.classList.toggle('is-dark', ink < 0.5);
+    // the words, on a slightly darker lake
+    const wordsOn = span(dusk, 0.9, 1) * (1 - span(words, 0.86, 1));
+    show(E.words, wordsOn);
+    show(E.veil, 0.45 * span(dusk, 0.7, 1) * (1 - span(words, 0.86, 1)));
+    if (wordsOn > 0) E.words.style.setProperty('--p', words.toFixed(3));
+    // the lights
+    show(E.captions, lights > 0 ? 1 : 0);
+    if (lights > 0) E.captions.style.setProperty('--p', lights.toFixed(4));
   };
+  const progress = useActProgress(ref, apply, { cssVar: false });
+  // paint the opening state at once, before any scroll
+  useLayoutEffect(() => {
+    apply(progress.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <section className="act act-peak" ref={ref} aria-label="Lights on" style={reduced ? { '--p': 1 } : undefined}>
+    <section className="act act-dusk act-story" ref={ref} aria-labelledby="dusk-title">
       <div className="stage">
-        <NightCanvas fixtures="peak" seed={7} frame={frame} label="The lake lights up: rings of light float on the water, strings of bulbs hang between the trees, people gather on the shore" />
-        {PEAK_CAPTIONS.map((c) => (
-          <p key={c.text} className={`cap cap-${c.pos}`} style={{ '--a': c.a, '--b': c.b }}>{c.text}</p>
-        ))}
-        <div className="peak-hold">
-          <h2>A room with no walls.</h2>
+        <div className="lake" ref={keep('back')}>
+          <NightCanvas pace="calm" live={() => peak.current > 0} fixtures="peak" seed={7} frame={() => peakState(peak.current)} label={LAKE} />
+          {/* the same lake in daylight, laid on top and faded out as you scroll */}
+          <div className="day-layer" ref={keep('day')}>
+            <NightCanvas pace="once" fixtures="peak" seed={7} paint={drawDay} />
+          </div>
         </div>
+        <div className="veil" ref={keep('veil')} aria-hidden="true" />
+        <DuskCopy keep={keep} />
+        <div className="plane front" ref={keep('reeds')}>
+          <NightCanvas pace="calm" fixtures="none" seed={11} paint={(ctx, world, t) => drawReeds(ctx, world, t)} />
+        </div>
+        <EmptyText innerRef={keep('words')} />
+        <div className="captions" ref={keep('captions')}><Captions /></div>
+      </div>
+    </section>
+  );
+}
+
+function DuskCopy({ keep = () => undefined, dark = false }) {
+  return (
+    <div className={`dusk-copy ${dark ? 'is-dark' : ''}`} ref={keep('copy')}>
+      <p className="dusk-lede">We build places out of light, by lakes, in woods and in parks, for one night at a time.</p>
+      <div className="dusk-center">
+        <h1 id="dusk-title" className="dusk-title" aria-label="Ethereal Matters">
+          {/* two still copies, crossfaded: nothing is repainted while scrolling */}
+          <span className="title-night" ref={keep('pale')} aria-hidden="true"><span>Ethereal</span><span>Matters</span></span>
+          <span className="title-day" ref={keep('ink')} aria-hidden="true"><span>Ethereal</span><span>Matters</span></span>
+        </h1>
+        <div className="dusk-actions">
+          <button className="btn btn-solid" onClick={openShowreel}>Play the showreel</button>
+          <Link className="btn btn-ghost" to="/contact">Plan an event</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EmptyText({ innerRef }) {
+  return (
+    <p className="empty-text" ref={innerRef} style={{ '--n': EMPTY_WORDS.length }}>
+      {EMPTY_WORDS.map((w, i) => (
+        <span key={i} className="lit-word" style={{ '--w': i }}>{w} </span>
+      ))}
+    </p>
+  );
+}
+
+function Captions() {
+  return (
+    <>
+      {PEAK_CAPTIONS.map((c) => (
+        <p key={c.text} className={`cap cap-${c.pos}`} style={{ '--a': c.a, '--b': c.b }}>{c.text}</p>
+      ))}
+      <div className="peak-hold">
+        <h2>A room with no walls.</h2>
+      </div>
+    </>
+  );
+}
+
+/* With "reduce motion" on, the same three moments are separate, finished pictures. */
+function DuskStill() {
+  return (
+    <section className="act act-dusk" aria-labelledby="dusk-title">
+      <div className="stage">
+        <NightCanvas fixtures="none" seed={11} frame={() => ({ shore: false })} label="A lake at night, with a line of trees on the far shore" />
+        <DuskCopy dark />
+        <div className="plane front"><NightCanvas fixtures="none" seed={11} paint={(ctx, world, t) => drawReeds(ctx, world, t)} /></div>
+      </div>
+    </section>
+  );
+}
+function Empty() {
+  return (
+    <section className="act act-empty" style={{ '--p': 1 }}>
+      <div className="stage">
+        <NightCanvas fixtures="peak" seed={7} frame={() => ({ shore: true })} className="dim" />
+        <EmptyText />
+      </div>
+    </section>
+  );
+}
+function LightsOn() {
+  return (
+    <section className="act act-peak" aria-label="Lights on" style={{ '--p': 1 }}>
+      <div className="stage">
+        <NightCanvas fixtures="peak" seed={7} frame={() => peakState(1)} label={LAKE} />
+        <Captions />
       </div>
     </section>
   );
