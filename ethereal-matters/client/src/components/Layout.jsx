@@ -103,7 +103,7 @@ export default function Layout() {
         </div>
         <nav id="site-nav" className={open ? 'open' : ''} aria-label="Main">
           <div className="nav-links">
-            <NavLink to="/" end style={{ '--i': 0 }}>Works</NavLink>
+            <NavLink to="/works" style={{ '--i': 0 }}>Works</NavLink>
             <button className="nav-btn" onClick={openShowreel} style={{ '--i': 1 }}>Showreel</button>
             <NavLink to="/services" style={{ '--i': 2 }}>Services</NavLink>
             <NavLink to="/about" style={{ '--i': 3 }}>About us</NavLink>
@@ -142,7 +142,7 @@ export default function Layout() {
         </div>
         <div className="footer-bottom">
           <small>Ethereal Matters © {new Date().getFullYear()}</small>
-          <small>We leave every place as dark as we found it</small>
+          <small>Light installations for nights outside</small>
         </div>
       </footer>
 

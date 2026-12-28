@@ -17,7 +17,9 @@ export default function Scene({ project, className = '', align = 'xMidYMax' }) {
   const { slug, setting, hue = 'mixed', images = [], title } = project;
 
   if (images.length) {
-    return <img className={`scene ${className}`} src={images[0]} alt={title} loading="lazy" />;
+    // relative paths are files in client/public (works/<slug>.webp); full URLs are used as they are
+    const src = /^(https?:|data:|\/)/.test(images[0]) ? images[0] : import.meta.env.BASE_URL + images[0];
+    return <img className={`scene ${className}`} src={src} alt={title} loading="lazy" decoding="async" />;
   }
 
   const [a, b] = PALETTE[hue] || PALETTE.mixed;

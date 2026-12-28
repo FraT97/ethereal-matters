@@ -36,7 +36,7 @@ const SERVICES = [
     id: 'private',
     title: 'Private events',
     line: 'Weddings, dinners and parties in gardens and greenhouses.',
-    text: 'Quieter light that keeps faces visible and the mood warm. We light the plants, the paths and the table — never the guests in the eyes.',
+    text: 'Quieter light that keeps faces visible and the mood warm. We light the plants, the paths and the table, never the guests in the eyes.',
     includes: ['Garden and venue lighting', 'Silent battery fixtures', 'Setup before guests arrive'],
     tags: ['Spot lighting', 'Sensors'],
     scene: { slug: 'svc-private', setting: 'indoor', hue: 'green' },

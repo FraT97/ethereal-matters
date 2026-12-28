@@ -221,7 +221,6 @@ export default function Showreel({ origin, onClose }) {
               <>
                 <Scene project={shot.p} className="reel-media" align="xMidYMid" />
                 <div className="reel-caption">
-                  <span className="reel-num">{String(shotIndex).padStart(2, '0')}</span>
                   <h2>{shot.p.title}</h2>
                   <p>{categoryLabel(shot.p.category)} in {shot.p.region}, {shot.p.year}</p>
                 </div>

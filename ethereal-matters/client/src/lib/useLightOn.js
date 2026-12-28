@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 
 // Adds the class "is-lit" to elements matching `selector` inside `ref`
-// as they scroll into view (once). Everything is lit straight away with reduced motion.
+// whenever they are in view, and removes it when they leave, so the light comes back each time. Everything is lit straight away with reduced motion.
 export default function useLightOn(ref, selector, deps = []) {
   useEffect(() => {
-    const els = ref.current?.querySelectorAll(`${selector}:not(.is-lit)`) || [];
+    const els = ref.current?.querySelectorAll(selector) || [];
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
       els.forEach((e) => e.classList.add('is-lit'));
       return;
@@ -12,10 +12,7 @@ export default function useLightOn(ref, selector, deps = []) {
     const io = new IntersectionObserver(
       (entries) =>
         entries.forEach((en) => {
-          if (en.isIntersecting) {
-            en.target.classList.add('is-lit');
-            io.unobserve(en.target);
-          }
+          en.target.classList.toggle('is-lit', en.isIntersecting);
         }),
       { threshold: 0.35, rootMargin: '0px 0px -10% 0px' }
     );

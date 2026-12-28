@@ -3,6 +3,7 @@ export const fallbackProjects = [
   {
     "title": "Mirror of the still lake",
     "slug": "mirror-of-the-still-lake",
+    "images": ["works/mirror-of-the-still-lake.webp"],
     "category": "festival",
     "setting": "lake",
     "region": "Netherlands",
@@ -25,6 +26,7 @@ export const fallbackProjects = [
   {
     "title": "Canopy breathing",
     "slug": "canopy-breathing",
+    "images": ["works/canopy-breathing.webp"],
     "category": "festival",
     "setting": "forest",
     "region": "Germany",
@@ -48,6 +50,7 @@ export const fallbackProjects = [
   {
     "title": "Fog garden",
     "slug": "fog-garden",
+    "images": ["works/fog-garden.webp"],
     "category": "party",
     "setting": "park",
     "region": "Netherlands",
@@ -69,6 +72,7 @@ export const fallbackProjects = [
   {
     "title": "Underpass aurora",
     "slug": "underpass-aurora",
+    "images": ["works/underpass-aurora.webp"],
     "category": "public",
     "setting": "urban",
     "region": "Belgium",
@@ -91,6 +95,7 @@ export const fallbackProjects = [
   {
     "title": "Riverbank threads",
     "slug": "riverbank-threads",
+    "images": ["works/riverbank-threads.webp"],
     "category": "party",
     "setting": "lake",
     "region": "Italy",
@@ -111,6 +116,7 @@ export const fallbackProjects = [
   {
     "title": "Glasshouse",
     "slug": "glasshouse",
+    "images": ["works/glasshouse.webp"],
     "category": "private",
     "setting": "indoor",
     "region": "Netherlands",
@@ -131,6 +137,7 @@ export const fallbackProjects = [
   {
     "title": "Pier signal",
     "slug": "pier-signal",
+    "images": ["works/pier-signal.webp"],
     "category": "festival",
     "setting": "lake",
     "region": "Italy",
@@ -151,6 +158,7 @@ export const fallbackProjects = [
   {
     "title": "Moss rooms",
     "slug": "moss-rooms",
+    "images": ["works/moss-rooms.webp"],
     "category": "party",
     "setting": "forest",
     "region": "Netherlands",
@@ -171,6 +179,7 @@ export const fallbackProjects = [
   {
     "title": "Lantern meadow",
     "slug": "lantern-meadow",
+    "images": ["works/lantern-meadow.webp"],
     "category": "private",
     "setting": "park",
     "region": "Belgium",
@@ -191,6 +200,7 @@ export const fallbackProjects = [
   {
     "title": "Courtyard tide",
     "slug": "courtyard-tide",
+    "images": ["works/courtyard-tide.webp"],
     "category": "public",
     "setting": "urban",
     "region": "Netherlands",
@@ -211,6 +221,7 @@ export const fallbackProjects = [
   {
     "title": "Reed lines",
     "slug": "reed-lines",
+    "images": ["works/reed-lines.webp"],
     "category": "festival",
     "setting": "lake",
     "region": "Netherlands",
@@ -231,6 +242,7 @@ export const fallbackProjects = [
   {
     "title": "Hollow oak",
     "slug": "hollow-oak",
+    "images": ["works/hollow-oak.webp"],
     "category": "private",
     "setting": "forest",
     "region": "Germany",

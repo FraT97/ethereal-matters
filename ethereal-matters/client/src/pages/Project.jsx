@@ -40,10 +40,10 @@ export default function Project() {
         </header>
 
         <dl className="facts">
-          <div><dt>Event</dt><dd>{project.event || '—'}</dd></div>
+          {project.event && <div><dt>Event</dt><dd>{project.event}</dd></div>}
           <div><dt>Type</dt><dd>{categoryLabel(project.category)}</dd></div>
           <div><dt>Place</dt><dd>{PLACE[project.setting]}{project.location ? `, ${project.location}` : ''}</dd></div>
-          <div><dt>Region</dt><dd>{project.region || '—'}</dd></div>
+          {project.region && <div><dt>Region</dt><dd>{project.region}</dd></div>}
           <div><dt>Year</dt><dd>{project.year}</dd></div>
           {project.techniques?.length > 0 && (
             <div><dt>Light</dt><dd>{project.techniques.join(', ')}</dd></div>

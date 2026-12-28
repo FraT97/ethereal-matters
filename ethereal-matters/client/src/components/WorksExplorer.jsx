@@ -79,9 +79,9 @@ export default function WorksExplorer() {
     return () => io.disconnect();
   }, [page, pages]);
 
-  // Each work "switches on" as it scrolls into view
+  // Each work switches on as it scrolls into view, every time
   useEffect(() => {
-    const els = root.current?.querySelectorAll('.card:not(.is-lit), .works-table tbody tr:not(.is-lit)') || [];
+    const els = root.current?.querySelectorAll('.card, .works-table tbody tr') || [];
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
       els.forEach((e) => e.classList.add('is-lit'));
       return;
@@ -89,10 +89,8 @@ export default function WorksExplorer() {
     const io = new IntersectionObserver(
       (entries) =>
         entries.forEach((en) => {
-          if (en.isIntersecting) {
-            en.target.classList.add('is-lit');
-            io.unobserve(en.target);
-          }
+          // switches on every time it comes into view, and off again when it leaves
+          en.target.classList.toggle('is-lit', en.isIntersecting);
         }),
       { threshold: 0.3, rootMargin: '0px 0px -8% 0px' }
     );

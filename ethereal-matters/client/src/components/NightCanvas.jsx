@@ -1,0 +1,80 @@
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { buildWorld, drawScene } from '../lib/night.js';
+import { prefersReducedMotion } from '../lib/scroll.js';
+
+/**
+ * A canvas that holds one night world and repaints it while it is on screen.
+ * frame(world, t) returns the drawScene state for this moment; paint(ctx, world, t) can replace drawScene entirely.
+ * Rebuilds the world when its size, setting or seed changes.
+ */
+const NightCanvas = forwardRef(function NightCanvas(
+  { setting = 'lake', seed = 7, fixtures = 'peak', frame, paint, className = '', label, ...rest },
+  ref
+) {
+  const canvas = useRef(null);
+  const world = useRef(null);
+  const frameRef = useRef(frame);
+  const paintRef = useRef(paint);
+  frameRef.current = frame;
+  paintRef.current = paint;
+  const drawNow = useRef(() => {});
+
+  useImperativeHandle(ref, () => ({
+    world: () => world.current,
+    redraw: () => drawNow.current(),
+    el: () => canvas.current,
+  }));
+
+  useEffect(() => {
+    const c = canvas.current;
+    const ctx = c.getContext('2d');
+    const still = prefersReducedMotion();
+    let visible = false;
+    let raf = 0;
+    const t0 = performance.now();
+
+    const resize = () => {
+      const w = c.clientWidth, h = c.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, w < 700 ? 1.6 : 1.4);
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      world.current = buildWorld({ w, h, seed, setting, fixtures, portrait: h > w * 1.1 });
+      draw();
+    };
+    const draw = () => {
+      if (!world.current) return;
+      const t = still ? 0 : (performance.now() - t0) / 1000;
+      ctx.clearRect(0, 0, world.current.w, world.current.h);
+      if (paintRef.current) paintRef.current(ctx, world.current, t);
+      else drawScene(ctx, world.current, { t, ...(frameRef.current ? frameRef.current(world.current, t) : {}) });
+    };
+    drawNow.current = draw;
+    const loop = () => {
+      draw();
+      raf = visible && !still ? requestAnimationFrame(loop) : 0;
+    };
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !raf) raf = requestAnimationFrame(loop);
+    });
+    const ro = new ResizeObserver(resize);
+    io.observe(c);
+    ro.observe(c);
+    resize();
+    // with motion reduced, still repaint when the page scrolls (progress-driven frames)
+    const onScroll = () => still && draw();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      ro.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [setting, seed, fixtures]);
+
+  return <canvas ref={canvas} className={`night-canvas ${className}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} {...rest} />;
+});
+
+export default NightCanvas;

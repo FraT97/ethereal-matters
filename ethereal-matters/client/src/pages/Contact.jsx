@@ -25,7 +25,9 @@ const EMPTY = { eventType: '', setting: '', place: '', eventDate: '', guests: 3,
 export default function Contact() {
   const [params] = useSearchParams();
   const service = params.get('service') || '';
-  const [form, setForm] = useState(EMPTY);
+  // arriving from "Light your place" on the home page: keep the place and the sketch
+  const sketched = Math.min(40, Number(params.get('lights')) || 0);
+  const [form, setForm] = useState(() => ({ ...EMPTY, setting: SETTING_PHRASE[params.get('setting')] ? params.get('setting') : '' }));
   const [step, setStep] = useState(0);
   const [reached, setReached] = useState(0); // furthest step visited
   const [touched, setTouched] = useState(false);
@@ -56,8 +58,9 @@ export default function Contact() {
     }
     let s = parts.join(' ');
     if (service && SERVICES[service]) s += `, with ${SERVICES[service]}`;
+    if (sketched) s += `. You sketched ${sketched} ${sketched === 1 ? 'light' : 'lights'}`;
     return s + '.';
-  }, [form, reached, service]);
+  }, [form, reached, service, sketched]);
 
   function next() {
     setTouched(true);
@@ -81,7 +84,7 @@ export default function Contact() {
         guests: GUESTS[form.guests],
         setting: form.setting,
         service,
-        message: `${form.message}\n\n— ${summary}`,
+        message: `${form.message}\n\n(${summary})`,
       });
       setStatus('sent');
     } catch (err) {
@@ -109,7 +112,7 @@ export default function Contact() {
         <Lamps step={4} reached={4} onPick={() => {}} />
         <h1 className="neon-word">Message sent</h1>
         <p className="contact-summary">{summary}</p>
-        <p>Thanks{form.name ? `, ${form.name.split(' ')[0]}` : ''}. We'll reply within a few days — usually with questions about the place.</p>
+        <p>Thanks{form.name ? `, ${form.name.split(' ')[0]}` : ''}. We'll reply within a few days, usually with questions about the place.</p>
         <button
           className="btn"
           onClick={() => {
@@ -156,7 +159,7 @@ export default function Contact() {
                   </label>
                 ))}
               </div>
-              {showErr(!valid[0]) && <p className="field-error" role="alert">Pick the closest one — you can explain more later.</p>}
+              {showErr(!valid[0]) && <p className="field-error" role="alert">Pick the closest one. You can explain more later.</p>}
             </fieldset>
           )}
 

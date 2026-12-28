@@ -53,7 +53,7 @@ export default function About() {
         <h2 id="name-title" className="neon-word">ethereal matters</h2>
         <div className="about-name-text">
           <p>
-            Ethereal means light and hard to hold. Matters means material — and what counts.
+            Ethereal means light and hard to hold. Matters means material, and what counts.
             Together it is our whole idea: light is something you can build with, even if you can never touch it.
           </p>
           <p>
