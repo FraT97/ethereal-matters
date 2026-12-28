@@ -83,8 +83,7 @@ export default function Layout() {
       <a className="skip" href="#main">Skip to content</a>
       <header className={headerClass}>
         <Link to="/" className="wordmark" aria-label="Ethereal Matters, home">
-          <img src={logo} alt="" width="36" height="36" />
-          <span>ethereal matters</span>
+          <img src={logo} alt="" width="40" height="40" />
         </Link>
         <div className="header-actions">
           <ThemeToggle />
