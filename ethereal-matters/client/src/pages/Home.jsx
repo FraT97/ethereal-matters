@@ -29,13 +29,9 @@ export default function Home() {
   );
 }
 
-/* Each letter of the name is a bulb: a wave of light runs through them, then they go dark
-   for a moment, like a rig being tested. A few letters lag and flicker, as filaments do. */
-const FLICKER = [0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0];
-
 /* 1. Dusk: four planes. Sky and water, mist, the name, reeds in front.
-   The story starts in late daylight; scrolling brings the evening down, and when it is dark
-   enough the letters of the name come on like bulbs. Dawn closes the page the same way. */
+   The story starts in late daylight; scrolling brings the evening down, and the
+   dark name fades into a pale one. Dawn closes the page the same way. */
 const DAY = 0.85;
 const dayAt = (p) => {
   const k = Math.min(1, Math.max(0, (p - 0.05) / 0.7));
@@ -53,16 +49,12 @@ function Dusk({ reduced }) {
     if (P.title) {
       P.title.style.transform = `translate3d(0, ${p * -12}vh, 0)`;
       P.title.style.opacity = String(Math.max(0, 1 - Math.max(0, p - 0.62) / 0.36));
-      // the ink stays dark on the daylight sky, then flips to pale quickly, just as the bulbs come on
+      // dark ink on the daylight sky, then a quick change to pale as evening falls
       const d = dayAt(p) / DAY;
-      const k = Math.min(1, Math.max(0, (d - 0.38) / 0.2));
-      // in ten steps, and only when the step changes: each one restyles every letter
-      const ink = (Math.round(k * k * (3 - 2 * k) * 10) / 10).toFixed(1);
-      if (P.title.dataset.ink !== ink) {
-        P.title.dataset.ink = ink;
-        P.title.style.setProperty('--day', ink);
-        P.title.classList.toggle('is-dark', Number(ink) === 0);
-      }
+      const k = Math.min(1, Math.max(0, (d - 0.42) / 0.16));
+      if (P.ink) P.ink.style.opacity = k.toFixed(3);
+      if (P.pale) P.pale.style.opacity = (1 - k).toFixed(3);
+      P.title.classList.toggle('is-dark', k < 0.5);
     }
     if (P.front) P.front.style.transform = `translate3d(0, ${p * -24}vh, 0) scale(${1 + p * 0.18})`;
   };
@@ -90,15 +82,9 @@ function Dusk({ reduced }) {
           <p className="dusk-lede">We build places out of light, by lakes, in woods and in parks, for one night at a time.</p>
           <div className="dusk-center">
             <h1 id="dusk-title" className="dusk-title" aria-label="Ethereal Matters">
-              {['Ethereal', 'Matters'].map((word, w) => (
-                <span className="dusk-word" key={word} aria-hidden="true">
-                  {[...word].map((ch, i) => (
-                    <span className="bulb-letter" key={i} data-ch={ch} style={{ '--i': i + w * 8, '--f': FLICKER[(i + w * 8) % FLICKER.length] }}>
-                      {ch}
-                    </span>
-                  ))}
-                </span>
-              ))}
+              {/* two still copies, crossfaded: nothing is repainted while scrolling */}
+              <span className="title-night" ref={(el) => (planes.current.pale = el)} aria-hidden="true"><span>Ethereal</span><span>Matters</span></span>
+              <span className="title-day" ref={(el) => (planes.current.ink = el)} aria-hidden="true"><span>Ethereal</span><span>Matters</span></span>
             </h1>
             <div className="dusk-actions">
               <button className="btn btn-solid" onClick={openShowreel}>Play the showreel</button>
@@ -107,7 +93,7 @@ function Dusk({ reduced }) {
           </div>
         </div>
         <div className="plane front" ref={(el) => (planes.current.front = el)}>
-          <NightCanvas pace="calm" fixtures="none" seed={11} paint={(ctx, world, t) => drawReeds(ctx, world, t, 1, reduced ? 0 : dayAt(progress.current))} />
+          <NightCanvas pace="calm" fixtures="none" seed={11} paint={(ctx, world, t) => drawReeds(ctx, world, t)} />
         </div>
       </div>
     </section>

@@ -6,7 +6,7 @@ import { prefersReducedMotion } from '../lib/scroll.js';
  * A canvas that holds one night world and repaints it while it is on screen.
  * frame(world, t) returns the drawScene state for this moment; paint(ctx, world, t) can replace drawScene entirely.
  * pace: 'live' repaints on every scroll frame; 'calm' is for scenes that don't depend on the scroll
- * (they slow down while the page moves); 'once' paints a still picture and never animates.
+ * (they hold still while the page moves); 'once' paints a still picture and never animates.
  * Rebuilds the world when its size, setting or seed changes.
  */
 const NightCanvas = forwardRef(function NightCanvas(
@@ -61,7 +61,7 @@ const NightCanvas = forwardRef(function NightCanvas(
     let last = 0;
     let scrolledAt = -1e9;
     const loop = (now) => {
-      const gap = pace === 'calm' && now - scrolledAt < 160 ? 120 : 33;
+      const gap = pace === 'calm' && now - scrolledAt < 160 ? Infinity : 33;
       if (dirty || now - last > gap) {
         draw();
         last = now;

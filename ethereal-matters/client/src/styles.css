@@ -667,7 +667,7 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
 .dusk-copy {
   position: absolute; inset: 0; z-index: 2; will-change: transform, opacity;
   /* ink follows the light: dark on the daylight sky, pale once night falls */
-  --day: 0;
+  --day: 1;
   --dusk-ink: color-mix(in srgb, #06221f calc(var(--day) * 100%), #e9f6f2);
   --dusk-soft: color-mix(in srgb, #12332f calc(var(--day) * 100%), #d3e9e4);
 }
@@ -679,34 +679,14 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
   font-family: var(--brand); font-weight: 400; text-transform: uppercase;
   font-size: clamp(3.4rem, 10.5vw, 11rem); line-height: .86; letter-spacing: 0; color: #e9f6f2;
 }
-.dusk-title .dusk-word { display: block; white-space: nowrap; }
-.bulb-letter { display: inline-block; color: var(--dusk-ink); }
-/* in daylight the dark letters can sit over the dark treeline: a pale halo keeps them clear */
-.dusk-copy:not(.is-dark) .bulb-letter {
-  text-shadow: 0 0 .08em rgba(214, 236, 222, calc(var(--day) * .9)), 0 0 .3em rgba(214, 236, 222, calc(var(--day) * .55));
-}
-/* the bulbs only run once it is dark */
-.dusk-copy.is-dark .bulb-letter {
-  position: relative; will-change: opacity;
-  animation: bulb-dim 9s linear infinite;
-  animation-delay: calc(var(--i) * 0.09s + var(--f) * 0.35s);
-}
-/* the lit copy of each letter sits on top and only fades in and out: cheap to animate */
-.dusk-copy.is-dark .bulb-letter::after {
-  content: attr(data-ch); position: absolute; inset: 0; pointer-events: none;
-  color: #ffffff; text-shadow: 0 0 .06em #fff, 0 0 .22em rgba(124, 255, 233, .75), 0 0 .6em rgba(41, 230, 200, .35);
-  opacity: 0; will-change: opacity;
-  animation: bulb-shine 9s linear infinite;
-  animation-delay: inherit;
-}
-.dusk-copy.is-dark .bulb-letter:nth-child(odd)::after { animation-name: bulb-shine-buzz; }
-/* one pass every 9s: the letter flares white, goes dark for a moment, then comes back to rest */
-@keyframes bulb-shine { 0%, 100% { opacity: 0; } 3% { opacity: 1; } 7% { opacity: .85; } 11% { opacity: 0; } }
-@keyframes bulb-shine-buzz {
-  0%, 100% { opacity: 0; } 1.2% { opacity: .35; } 1.6% { opacity: 1; } 2.1% { opacity: .5; } 2.5% { opacity: 1; } 7% { opacity: .85; } 11% { opacity: 0; }
-}
-@keyframes bulb-dim { 0%, 9%, 30%, 100% { opacity: 1; } 12%, 22% { opacity: .22; } }
-@media (prefers-reduced-motion: reduce) { .bulb-letter, .bulb-letter::after { animation: none !important; } }
+.title-night, .title-day { display: block; }
+.title-night > span, .title-day > span { display: block; white-space: nowrap; }
+.title-day, .title-night { will-change: opacity; }
+.title-night { color: #e9f6f2; opacity: 0; }
+/* the dark letters can sit over the dark treeline: a pale halo keeps them clear */
+.title-day { position: absolute; inset: 0; color: #06221f; text-shadow: 0 0 .08em rgba(214, 236, 222, .9), 0 0 .3em rgba(214, 236, 222, .55); }
+.night.is-still .title-night { opacity: 1; }
+.night.is-still .title-day { opacity: 0; }
 .dusk-lede { position: absolute; right: var(--gutter); top: 25%; width: min(30ch, 34vw); margin: 0; font-size: var(--step-1); line-height: 1.45; color: #d3e9e4; }
 .dusk-actions { position: absolute; right: var(--gutter); top: calc(25% + 9.5rem); width: min(30ch, 34vw); display: flex; flex-wrap: wrap; gap: .6rem; }
 
@@ -911,7 +891,7 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
   font-size: var(--step-1); line-height: 1.45; color: var(--dusk-soft);
 }
 .dusk-center { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
-.act-dusk .dusk-title { position: static; transform: none; margin: 0; text-align: center; font-size: clamp(2.4rem, 10vw, 10rem); }
+.act-dusk .dusk-title { position: relative; left: auto; right: auto; top: auto; bottom: auto; transform: none; margin: 0; text-align: center; font-size: clamp(2.4rem, 10vw, 10rem); }
 .act-dusk .dusk-actions {
   position: absolute; top: 100%; left: var(--gutter); right: var(--gutter); bottom: auto; width: auto;
   margin-top: clamp(1.6rem, 5vh, 3rem); display: flex; justify-content: center; flex-wrap: nowrap; gap: .7rem;
@@ -975,6 +955,10 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
 }
 /* only after the story on the home page is the footer kept dark in light mode */
 .site-footer.is-home { background-color: var(--night); }
+
+/* sentence and buttons change once, at nightfall */
+.dusk-copy.is-dark { --day: 0; }
+.act-dusk .dusk-lede { transition: color .35s ease; }
 
 /* Daylight over the hero: only its opacity changes with the scroll */
 .day-layer { position: absolute; inset: 0; opacity: 0; will-change: opacity; pointer-events: none; }
