@@ -35,8 +35,9 @@
   --fog: #4c6d68;
 }
 /* Night scenes stay dark in both themes (home acts, showreel, header over the hero) */
-.reel, .act-dusk .stage, .act-empty .stage, .act-peak .stage, .act-dawn .stage, .act-yours,
-.site-header.is-home:not(.is-scrolled):not(.menu-is-open) {
+.reel, .act-dusk .stage, .act-empty .stage, .act-peak .stage, .act-dawn .stage, .act-yours, .act-nights, .act-what, .site-footer.is-home,
+.site-header.is-home:not(.is-scrolled):not(.menu-is-open),
+.site-header.is-home.menu-is-open {
   --night: #020f11; --deep: #06221f; --line: #15393a; --cyan: #4fe3da;
   --moss: #7ee08a; --mist: #e4f4f1; --fog: #87a9a4;
   color: var(--mist);
@@ -963,3 +964,14 @@ h3, .works-table td:first-child strong { font-weight: 500; font-stretch: 92%; le
 
 /* Footer: a soft coloured shade along its top edge, like the light under the navbar */
 .site-footer { position: relative; border-top-color: color-mix(in srgb, var(--cyan) 45%, var(--line)); background: linear-gradient(color-mix(in srgb, var(--cyan) 17%, transparent), color-mix(in srgb, var(--moss) 6%, transparent) 32%, transparent 62%); box-shadow: 0 -24px 60px -22px color-mix(in srgb, var(--cyan) 70%, transparent), 0 -2px 14px -4px color-mix(in srgb, var(--cyan) 60%, transparent); }
+
+/* "Nights we built" and "What we do" belong to the night story: dark in both themes */
+.act-nights, .act-what { background: var(--night); }
+
+/* Footer: edge to edge; its content keeps the same width as before */
+.site-footer {
+  max-width: none; margin: 0;
+  padding-inline: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter)));
+}
+/* only after the story on the home page is the footer kept dark in light mode */
+.site-footer.is-home { background-color: var(--night); }

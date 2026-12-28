@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useRef } from 'react';
-import ScrollLitText from '../components/ScrollLitText.jsx';
 import useLightOn from '../lib/useLightOn.js';
 
 // Principles, each with a small icon drawn as a line of light
@@ -43,10 +42,7 @@ export default function About() {
     <div className="page about" ref={root}>
       <header className="page-head about-head">
         <h1>About us</h1>
-        <ScrollLitText
-          className="about-lead"
-          text="We are a group of friends who build rooms out of light, for nights outside."
-        />
+        <p className="about-lead">We are a group of friends who build rooms out of light, for nights outside.</p>
       </header>
 
       <section className="about-name" aria-labelledby="name-title">

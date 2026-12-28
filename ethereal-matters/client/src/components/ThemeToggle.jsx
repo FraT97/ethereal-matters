@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// "Lights off" = dark theme (default), "lights on" = light theme.
+// "Lights on" = light theme (default), "lights off" = dark theme.
 // The choice is remembered in this browser. Switching opens a circle of
 // light from the button where the browser supports view transitions.
 
@@ -15,7 +15,7 @@ export default function ThemeToggle() {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#eef6f3' : '#020f11');
     try {
-      localStorage.setItem('em-theme', theme);
+      localStorage.setItem('em-theme-v2', theme);
     } catch {
       /* storage unavailable: the choice just won't be remembered */
     }

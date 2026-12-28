@@ -123,7 +123,7 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="site-footer">
+      <footer className={`site-footer ${pathname === '/' ? 'is-home' : ''}`}>
         <img className="footer-logo" src={logo} alt="Ethereal Matters logo" width="120" height="120" loading="lazy" />
         <div className="footer-cols">
           <div>
