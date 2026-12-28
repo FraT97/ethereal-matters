@@ -33,7 +33,14 @@ export default function Home() {
    for a moment, like a rig being tested. A few letters lag and flicker, as filaments do. */
 const FLICKER = [0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0];
 
-/* 1. Dusk: four planes. Sky and water, mist, the name, reeds in front. */
+/* 1. Dusk: four planes. Sky and water, mist, the name, reeds in front.
+   The story starts in late daylight; scrolling brings the evening down, and when it is dark
+   enough the letters of the name come on like bulbs. Dawn closes the page the same way. */
+const DAY = 0.85;
+const dayAt = (p) => {
+  const k = Math.min(1, Math.max(0, (p - 0.05) / 0.7));
+  return DAY * (1 - k * k * (3 - 2 * k));
+};
 function Dusk({ reduced }) {
   const ref = useRef(null);
   const planes = useRef({});
@@ -44,12 +51,23 @@ function Dusk({ reduced }) {
     if (P.back) P.back.style.transform = `translate3d(${x * -6}px, ${p * 6 + y * -4}vh, 0) scale(${1.04 + p * 0.04})`;
     if (P.mist) P.mist.style.transform = `translate3d(${x * -12}px, ${p * -8}vh, 0)`;
     if (P.title) {
-      P.title.style.transform = `translate3d(${x * -18}px, ${p * -16}vh, 0)`;
-      P.title.style.opacity = String(Math.max(0, 1 - p * 1.25));
+      P.title.style.transform = `translate3d(${x * -18}px, ${p * -12}vh, 0)`;
+      P.title.style.opacity = String(Math.max(0, 1 - Math.max(0, p - 0.62) / 0.36));
+      // the ink stays dark on the daylight sky, then flips to pale quickly, just as the bulbs come on
+      const d = dayAt(p) / DAY;
+      const k = Math.min(1, Math.max(0, (d - 0.38) / 0.2));
+      P.title.style.setProperty('--day', (k * k * (3 - 2 * k)).toFixed(3));
+      P.title.classList.toggle('is-dark', d < 0.48);
     }
     if (P.front) P.front.style.transform = `translate3d(${x * -30}px, ${p * -24}vh, 0) scale(${1 + p * 0.18})`;
   };
   const progress = useActProgress(ref, reduced ? undefined : apply);
+  // paint the opening state at once, before any scroll
+  useLayoutEffect(() => {
+    if (reduced) planes.current.title?.classList.add('is-dark');
+    else apply(progress.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced]);
 
   useEffect(() => {
     if (reduced || !window.matchMedia('(pointer: fine)').matches) return;
@@ -66,29 +84,31 @@ function Dusk({ reduced }) {
     <section className="act act-dusk" ref={ref} aria-labelledby="dusk-title">
       <div className="stage">
         <div className="plane" ref={(el) => (planes.current.back = el)}>
-          <NightCanvas fixtures="none" seed={11} frame={() => ({ shore: false })} label="A dark lake at dusk, with a line of trees on the far shore" />
+          <NightCanvas fixtures="none" seed={11} frame={() => ({ shore: false, dawn: reduced ? 0 : dayAt(progress.current) })} label="A lake in late daylight; as you scroll, evening falls over the trees on the far shore" />
         </div>
         <div className="plane mist" ref={(el) => (planes.current.mist = el)} aria-hidden="true" />
         <div className="dusk-copy" ref={(el) => (planes.current.title = el)}>
-          <h1 id="dusk-title" className="dusk-title" aria-label="Ethereal Matters">
-            {['Ethereal', 'Matters'].map((word, w) => (
-              <span className="dusk-word" key={word} aria-hidden="true">
-                {[...word].map((ch, i) => (
-                  <span className="bulb-letter" key={i} style={{ '--i': i + w * 8, '--f': FLICKER[(i + w * 8) % FLICKER.length] }}>
-                    {ch}
-                  </span>
-                ))}
-              </span>
-            ))}
-          </h1>
           <p className="dusk-lede">We build places out of light, by lakes, in woods and in parks, for one night at a time.</p>
-          <div className="dusk-actions">
-            <button className="btn btn-solid" onClick={openShowreel}>Play the showreel</button>
-            <Link className="btn btn-ghost" to="/contact">Plan an event</Link>
+          <div className="dusk-center">
+            <h1 id="dusk-title" className="dusk-title" aria-label="Ethereal Matters">
+              {['Ethereal', 'Matters'].map((word, w) => (
+                <span className="dusk-word" key={word} aria-hidden="true">
+                  {[...word].map((ch, i) => (
+                    <span className="bulb-letter" key={i} style={{ '--i': i + w * 8, '--f': FLICKER[(i + w * 8) % FLICKER.length] }}>
+                      {ch}
+                    </span>
+                  ))}
+                </span>
+              ))}
+            </h1>
+            <div className="dusk-actions">
+              <button className="btn btn-solid" onClick={openShowreel}>Play the showreel</button>
+              <Link className="btn btn-ghost" to="/contact">Plan an event</Link>
+            </div>
           </div>
         </div>
         <div className="plane front" ref={(el) => (planes.current.front = el)}>
-          <NightCanvas fixtures="none" seed={11} paint={(ctx, world, t) => drawReeds(ctx, world, t)} />
+          <NightCanvas fixtures="none" seed={11} paint={(ctx, world, t) => drawReeds(ctx, world, t, 1, reduced ? 0 : dayAt(progress.current))} />
         </div>
       </div>
     </section>
@@ -156,7 +176,8 @@ function Nights({ reduced }) {
   const track = useRef(null);
   const [items, setItems] = useState([]);
   const phone = useMedia('(max-width: 760px)');
-  const native = reduced || phone;
+  // every screen uses the featured night with strips (the Sila Sveta reference); no sideways pan
+  const native = true;
   const [height, setHeight] = useState(null);
   const room = useRef(0);
 
@@ -165,7 +186,12 @@ function Nights({ reduced }) {
   }, []);
 
   useLayoutEffect(() => {
-    if (native) return setHeight(null);
+    if (native) {
+      // the row first renders with only "All works" while projects load, and the browser keeps
+      // that card in view when the others arrive; start the swipe row at the first night instead
+      if (track.current) track.current.scrollLeft = 0;
+      return setHeight(null);
+    }
     const measure = () => {
       const el = track.current;
       if (!el) return;
@@ -183,14 +209,26 @@ function Nights({ reduced }) {
     if (track.current) track.current.style.transform = `translate3d(${-Math.min(1, p * 1.08) * room.current}px,0,0)`;
   });
 
+  const intro = (
+    <div className="nights-intro">
+      <h2 id="nights-title">Nights we built</h2>
+      <ul className="nights-lines">
+        <li style={{ '--c': 'var(--cyan)' }}><span>Festivals</span> by the water</li>
+        <li style={{ '--c': 'var(--moss)' }}><span>Parties</span> in the woods</li>
+        <li style={{ '--c': '#f4fbf8' }}><span>A greenhouse</span> at midnight</li>
+      </ul>
+    </div>
+  );
+
   return (
     <section className={`act act-nights ${native ? 'is-native' : ''}`} ref={ref} style={height ? { height } : undefined} aria-labelledby="nights-title">
       <div className="stage">
+        {/* on phones the text sits above the row, so the first night starts right under it
+            and the next one peeks in from the edge: the row visibly carries on to the right */}
+        {native && intro}
+        {native ? <NightsStack items={items} /> : (
         <div className="nights-track" ref={track}>
-          <div className="nights-intro">
-            <h2 id="nights-title">Nights we built</h2>
-            <p>Festivals by the water, parties in the woods, a greenhouse at midnight.</p>
-          </div>
+          {!native && intro}
           {items.map((p) => (
             <Link key={p.slug} to={`/works/${p.slug}`} className="night-card">
               <div className="night-card-media"><Scene project={p} /></div>
@@ -204,8 +242,60 @@ function Nights({ reduced }) {
             <small>Filter by place, light and year</small>
           </Link>
         </div>
+        )}
       </div>
     </section>
+  );
+}
+
+/* Phones: one featured night and the next ones as slim lit strips beside it, like a
+   row of doors left ajar. Tap a strip, or swipe, to bring that night forward. */
+function NightsStack({ items }) {
+  const [active, setActive] = useState(0);
+  const touch = useRef(null);
+  const wide = useMedia('(min-width: 761px)');
+  if (!items.length) return null;
+  const SHOWN = wide ? 5 : 4;
+  const start = Math.max(0, Math.min(active, items.length - SHOWN));
+  const shown = items.slice(start, start + SHOWN);
+  const go = (i) => setActive(Math.max(0, Math.min(items.length - 1, i)));
+  return (
+    <div className="nights-stack-wrap">
+      <div
+        className="nights-stack"
+        onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+        onTouchEnd={(e) => {
+          if (touch.current == null) return;
+          const dx = e.changedTouches[0].clientX - touch.current;
+          touch.current = null;
+          if (Math.abs(dx) > 40) go(active + (dx < 0 ? 1 : -1));
+        }}
+      >
+        {shown.map((p, k) => {
+          const i = start + k;
+          const on = i === active;
+          return on ? (
+            <Link key={p.slug} to={`/works/${p.slug}`} className="stack-card is-on">
+              <Scene project={p} />
+              <span className="stack-tag">{categoryLabel(p.category)}</span>
+              <div className="stack-info">
+                <small>{i === 0 ? 'Featured' : `${p.region}, ${p.year}`}</small>
+                <h3>{p.title}</h3>
+                <span className="stack-more">More</span>
+              </div>
+            </Link>
+          ) : (
+            <button key={p.slug} type="button" className="stack-card" onClick={() => go(i)} aria-label={`Show ${p.title}`}>
+              <Scene project={p} />
+            </button>
+          );
+        })}
+      </div>
+      <div className="stack-foot">
+        <span className="stack-count" aria-live="polite">{active + 1} / {items.length}</span>
+        <Link to="/works" className="text-link">All works</Link>
+      </div>
+    </div>
   );
 }
 
